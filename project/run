@@ -1,3 +1,4 @@
 #!/bin/sh
 
-java -jar target/acme_client-1.0-SNAPSHOT-jar-with-dependencies.jar
+# Forward CL arguments to Java program
+java -jar target/acme_client-1.0-SNAPSHOT-jar-with-dependencies.jar "$@"
