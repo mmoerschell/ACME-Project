@@ -11,22 +11,23 @@ import org.xbill.DNS.Flags;
 import org.xbill.DNS.DClass;
 
 class DNS01Handler implements DNSHandler {
-  public Message handle(Message query) {
-    Message reply = new Message(query.getHeader().getID());
-    reply.getHeader().setFlag(Flags.QR);
-    reply.addRecord(query.getQuestion(), Section.QUESTION);
+    public Message handle(Message query) {
+        Message reply = new Message(query.getHeader().getID());
+        reply.getHeader().setFlag(Flags.QR);
+        reply.addRecord(query.getQuestion(), Section.QUESTION);
 
-    try {
-      // The actual DNS record in the response is defined here
-      reply.addRecord(
-          new ARecord(
-            query.getQuestion().getName(),
-            DClass.IN,
-            3600,
-            InetAddress.getByName("1.2.3.4")),
-          Section.ANSWER);
-    } catch(Exception e) {}
+        try {
+            // The actual DNS record in the response is defined here
+            reply.addRecord(
+                    new ARecord(
+                            query.getQuestion().getName(),
+                            DClass.IN,
+                            3600,
+                            InetAddress.getByName("1.2.3.4")),
+                    Section.ANSWER);
+        } catch (Exception e) {
+        }
 
-    return reply;
-  }
+        return reply;
+    }
 }
