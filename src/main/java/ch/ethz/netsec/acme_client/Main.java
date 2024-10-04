@@ -63,8 +63,7 @@ class Main {
             // Domain
             Option domainOption = Option.builder(null)
                     .longOpt("domain")
-                    .hasArgs() // Allows multiple arguments
-                    // .valueSeparator(' ') // Use space to separate arguments (default behavior)
+                    .hasArgs()
                     .desc("Specify one or more domains.")
                     .required()
                     .build();
