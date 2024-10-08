@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 public class Base64URLTest {
 
-    // From RFC 7515 A.1.1
+    // From RFC 7515 Appendix A A.1.1
     private static final String exampleString =
             "{\"typ\":\"JWT\",\r\n" + //
             " \"alg\":\"HS256\"}";
@@ -62,6 +62,15 @@ public class Base64URLTest {
             assertNotNull(encodeThenDecode);
             assertEquals(s, encodeThenDecode);
         }
+    }
+
+    @Test
+    public void testFromAppendixC() {
+        // From RFC 7515 Appendix C
+        final byte[] decoded = { 3, (byte) 236, (byte) 255, (byte) 224, (byte) 193 };
+        final String encoded = "A-z_4ME";
+        assertEquals(encoded, Base64URL.encode(decoded));
+        assertArrayEquals(decoded, Base64URL.decode(encoded));
     }
 
 }
