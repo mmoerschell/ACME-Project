@@ -1,6 +1,8 @@
 package ch.ethz.netsec.acme_client.jws;
 
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.StandardCharsets;
 
 import com.google.gson.Gson;
 
@@ -22,15 +24,10 @@ public class RS256 {
         joseHeader.alg = "RS256";
         Gson gson = new Gson();
         String joseHeaderSerialized = gson.toJson(joseHeader, JOSEHeader.class);
-        System.out.println(joseHeaderSerialized);
-        try {
-            for (byte b: joseHeaderSerialized.getBytes("UTF8"))
-                System.out.print(" " + (int) b);
-            System.out.println();
-        } catch (UnsupportedEncodingException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+        byte[] joseHeaderSerializedUTF8 = joseHeaderSerialized.getBytes(StandardCharsets.UTF_8);
+        for (byte b: joseHeaderSerializedUTF8)
+            System.out.print(" " + (int) b);
+        System.out.println();
      
         // 4.  Compute the encoded header value BASE64URL(UTF8(JWS Protected
         //     Header)).  If the JWS Protected Header is not present (which can
@@ -48,14 +45,10 @@ public class RS256 {
         //     accurately representing the algorithm used to construct the JWS
         //     Signature.
         String jwsSigningInput = joseHeaderEncoded + "." + payloadEncoded; // Encoded as ASCII
-        try {
-            for (byte b: jwsSigningInput.getBytes("ASCII"))
-                System.out.print(" " + (int) b);
-            System.out.println();
-        } catch (UnsupportedEncodingException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
+        byte[] jwsSigningInputASCII = jwsSigningInput.getBytes(StandardCharsets.US_ASCII);
+        for (byte b: jwsSigningInputASCII)
+            System.out.print(" " + (int) b);
+        System.out.println();
      
         // 6.  Compute the encoded signature value BASE64URL(JWS Signature).
      
