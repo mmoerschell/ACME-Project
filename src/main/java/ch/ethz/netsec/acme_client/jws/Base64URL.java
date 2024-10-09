@@ -1,24 +1,16 @@
 package ch.ethz.netsec.acme_client.jws;
 
-import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 public class Base64URL {
 
     public static byte[] convertStringToUTF8(String s) {
-        try {
-            return s.getBytes("UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            return null;
-        }
+        return s.getBytes(StandardCharsets.UTF_8);
     }
 
     public static String convertUTF8ToString(byte[] b) {
-        try {
-            return new String(b, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            return null;
-        }
+        return new String(b, StandardCharsets.UTF_8);
     }
 
     public static String encodeFromString(String s) {
