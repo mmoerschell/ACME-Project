@@ -30,7 +30,7 @@ public class RS256 {
         Gson gson = new Gson();
         String joseHeaderSerialized = gson.toJson(joseHeader, JOSEHeader.class);
         byte[] joseHeaderSerializedUTF8 = joseHeaderSerialized.getBytes(StandardCharsets.UTF_8);
-        printBytes(joseHeaderSerializedUTF8);
+        // printBytes(joseHeaderSerializedUTF8);
      
         // 4.  Compute the encoded header value BASE64URL(UTF8(JWS Protected
         //     Header)).  If the JWS Protected Header is not present (which can
@@ -38,7 +38,7 @@ public class RS256 {
         //     "protected" member is present), let this value be the empty
         //     string.
         String joseHeaderEncoded = Base64URL.encodeFromString(joseHeaderSerialized);
-        System.out.println(joseHeaderEncoded);
+        // System.out.println(joseHeaderEncoded);
      
         // 5.  Compute the JWS Signature in the manner defined for the
         //     particular algorithm being used over the JWS Signing Input
@@ -78,8 +78,8 @@ public class RS256 {
     }
 
     // TODO: verify signature, return payload
-    public static boolean decode(String jws) {
-        return false;
+    public static String decode(String jws) {
+        return null;
     }
 
     private static void printBytes(byte[] bytes) {
