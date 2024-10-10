@@ -82,17 +82,4 @@ public class RS256 {
         return null;
     }
 
-    private static void printBytes(byte[] bytes) {
-        if (bytes == null) {
-            System.out.println("<null>");
-            return;
-        }
-        System.out.print("[");
-        if (bytes.length >= 1)
-            System.out.print(bytes[0] & 0xff);
-        for (int i = 1; i < bytes.length; ++i)
-            System.out.print(", " + (bytes[i] & 0xff));
-        System.out.println("]");
-    }
-
 }
