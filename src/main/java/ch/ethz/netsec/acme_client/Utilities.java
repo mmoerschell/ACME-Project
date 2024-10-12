@@ -2,7 +2,7 @@ package ch.ethz.netsec.acme_client;
 
 public class Utilities {
 
-    public static String showBytes(byte[] bytes) {
+    public static String bytesToString(byte[] bytes) {
         if (bytes == null) {
             System.out.println("<null>");
             return null;
@@ -14,6 +14,13 @@ public class Utilities {
         for (int i = 1; i < bytes.length; ++i)
             sb.append(", " + (bytes[i] & 0xff));
         sb.append("]");
+        return sb.toString();
+    }
+
+    public static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes)
+            sb.append(String.format("%02X", b));
         return sb.toString();
     }
 
