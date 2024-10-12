@@ -7,19 +7,19 @@ import java.security.Signature;
 
 import com.google.gson.Gson;
 
-import ch.ethz.netsec.acme_client.Utilities;
-
 public class RS256 {
 
-    public static String produce(String payload, PrivateKey privateKey) {
+    public static String produceBasic(String payload, PrivateKey privateKey) {
         // TODO: determine header based on request to comply with RFC8555
         JOSEHeader joseHeader = new JOSEHeader();
         joseHeader.alg = "RS256";
-        return produce(joseHeader, payload, privateKey);
+        Gson gson = new Gson();
+        String joseHeaderSerialized = gson.toJson(joseHeader, JOSEHeader.class);
+        return produce(joseHeaderSerialized, payload, privateKey);
     }
 
     // See RFC7515 Section 5
-    public static String produce(JOSEHeader joseHeader, String payload, PrivateKey privateKey) {
+    public static String produce(String joseHeader, String payload, PrivateKey privateKey) {
 
         // 1.  Create the content to be used as the JWS Payload.
         // String payload
@@ -30,17 +30,14 @@ public class RS256 {
         // 3.  Create the JSON object(s) containing the desired set of Header
         //     Parameters, which together comprise the JOSE Header (the JWS
         //     Protected Header and/or the JWS Unprotected Header).
-        Gson gson = new Gson();
-        String joseHeaderSerialized = gson.toJson(joseHeader, JOSEHeader.class);
-        // byte[] joseHeaderSerializedUTF8 = joseHeaderSerialized.getBytes(StandardCharsets.UTF_8);
-        // printBytes(joseHeaderSerializedUTF8);
+        // Given as argument
 
         // 4.  Compute the encoded header value BASE64URL(UTF8(JWS Protected
         //     Header)).  If the JWS Protected Header is not present (which can
         //     only happen when using the JWS JSON Serialization and no
         //     "protected" member is present), let this value be the empty
         //     string.
-        String joseHeaderEncoded = Base64URL.encodeFromString(joseHeaderSerialized);
+        String joseHeaderEncoded = Base64URL.encodeFromString(joseHeader);
         // System.out.println(joseHeaderEncoded);
 
         // 5.  Compute the JWS Signature in the manner defined for the
