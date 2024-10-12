@@ -3,10 +3,9 @@ package ch.ethz.netsec.acme_client;
 public class Utilities {
 
     public static String bytesToString(byte[] bytes) {
-        if (bytes == null) {
-            System.out.println("<null>");
+        if (bytes == null)
             return null;
-        }
+
         StringBuilder sb = new StringBuilder();
         sb.append("[");
         if (bytes.length >= 1)
