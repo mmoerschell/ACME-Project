@@ -3,6 +3,7 @@ package ch.ethz.netsec.acme_client;
 import ch.ethz.netsec.acme_client.DNSServer;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -82,6 +83,7 @@ class Main {
             final HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = null;
             HttpResponse<String> response = null;
+            RS256Wrapper rs256Wrapper = new RS256Wrapper();
 
 
             // ACTION: Get directory     GET  directory                  200
@@ -107,22 +109,43 @@ class Main {
             System.out.println(Utilities.CHECKMARK + " nonce: " + nonce);
 
             // ACTION: Create account    POST newAccount                 201 -> account
-            RS256Wrapper rs256Wrapper = new RS256Wrapper();
             JsonObject accountManagement = new JsonObject();
             accountManagement.addProperty("termsOfServiceAgreed", true);
-            String body = rs256Wrapper.produce(Optional.empty(), nonce, directory.newAccount, accountManagement.toString());
+            String accountManagementBody = rs256Wrapper.produce(Optional.empty(), nonce, directory.newAccount, accountManagement.toString());
             request = HttpRequest.newBuilder()
                     .uri(new URI(directory.newAccount))
                     .header("Content-Type", "application/jose+json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .POST(HttpRequest.BodyPublishers.ofString(accountManagementBody))
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 201)
                 throw new RuntimeException("POST newAccount, got response code " + response.statusCode());
+            nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
             final String kid = response.headers().firstValue("Location").get();
             System.out.println(Utilities.CHECKMARK + " new account: " + kid);
 
             // ACTION: Submit order      POST newOrder                   201 -> order
+            JsonObject newOrder = new JsonObject();
+            JsonArray newOrderDomains = new JsonArray();
+            for (String domain: clArgumentsParser.getDomains()) {
+                JsonObject newDomain = new JsonObject();
+                newDomain.addProperty("type", clArgumentsParser.isDNSChallenge() ? "dns" : "https");
+                newDomain.addProperty("value", domain);
+                newOrderDomains.add(newDomain);
+            }
+            newOrder.add("identifiers", newOrderDomains);
+            String newOrderBody = rs256Wrapper.produce(Optional.of(kid), nonce, directory.newOrder, newOrder.toString());
+            request = HttpRequest.newBuilder()
+                    .uri(new URI(directory.newOrder))
+                    .header("Content-Type", "application/jose+json")
+                    .POST(HttpRequest.BodyPublishers.ofString(newOrderBody))
+                    .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 201)
+                throw new RuntimeException("POST newOrder, got response code " + response.statusCode());
+            nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+            System.out.println(Utilities.CHECKMARK + " new order");
+
             // ACTION: Fetch challenges  POST-as-GET order's             200
             //                           authorization urls
             // ACTION: Respond to        POST authorization challenge    200
