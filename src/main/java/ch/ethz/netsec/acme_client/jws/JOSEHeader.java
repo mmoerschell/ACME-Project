@@ -5,9 +5,11 @@ public class JOSEHeader {
     /* See RFC7515 section 4/4.1 */
     
     String alg; // Algorithm
+    String nonce;
+    String url;
     // String jku; // JWK Set URL
-    // String jwk; // JSON Web Key
-    // String kid; // Key ID
+    JWK_RSA jwk; // JSON Web Key
+    String kid; // Key ID
     // String x5u; // X.509 URL
     // String x5c; // X.509 Certificate Chain
     // String x5t; // X.509 Certificate SHA-1 Thumbprint

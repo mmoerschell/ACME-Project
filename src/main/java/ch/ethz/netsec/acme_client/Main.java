@@ -3,6 +3,7 @@ package ch.ethz.netsec.acme_client;
 import ch.ethz.netsec.acme_client.DNSServer;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -17,6 +18,7 @@ import org.bouncycastle.util.Characters;
 
 import ch.ethz.netsec.acme_client.HTTP01Handler;
 import ch.ethz.netsec.acme_client.jws.RS256;
+import ch.ethz.netsec.acme_client.jws.RS256Wrapper;
 import ch.ethz.netsec.acme_client.DNS01Handler;
 
 class Main {
@@ -104,13 +106,20 @@ class Main {
             System.out.println(Utilities.CHECKMARK + " nonce: " + nonce);
 
             // ACTION: Create account    POST newAccount                 201 -> account
+            RS256Wrapper rs256Wrapper = new RS256Wrapper();
+            JsonObject accountManagement = new JsonObject();
+            accountManagement.addProperty("termsOfServiceAgreed", true);
+            String meaningful = rs256Wrapper.produce(nonce, directory.newAccount, accountManagement.toString());
             request = HttpRequest.newBuilder()
                     .uri(new URI(directory.newAccount))
                     .header("Content-Type", "application/jose+json")
-                    .POST(HttpRequest.BodyPublishers.ofString("TODO"))
+                    .POST(HttpRequest.BodyPublishers.ofString(meaningful))
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println(response.statusCode());
+            if (response.statusCode() != 201)
+                throw new RuntimeException("POST newAccount, got response code " + response.statusCode());
+            final String kid = response.headers().firstValue("Location").get();
+            System.out.println(Utilities.CHECKMARK + " new account: " + kid);
             System.out.println(response.body());
 
             // ACTION: Submit order      POST newOrder                   201 -> order
@@ -128,8 +137,8 @@ class Main {
             dns01_server.stop();
 
         } catch (SSLHandshakeException e) {
-            // DNS, SSL problems
-            System.out.println("It's beginning to look a lot like the server has an invalid certificate.");
+            // SSL problems
+            System.out.println("SSL issues. Invalid server certificate?");
             System.out.println(e.getMessage());
             System.exit(0);
         } catch (RuntimeException e) {
