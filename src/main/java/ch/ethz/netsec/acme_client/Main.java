@@ -83,9 +83,9 @@ class Main {
 
             // ACTION: Get directory     GET  directory                  200
             request = HttpRequest.newBuilder()
-            .uri(new URI(clArgumentsParser.getDirectory()))
-            .GET()
-            .build();
+                    .uri(new URI(clArgumentsParser.getDirectory()))
+                    .GET()
+                    .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200)
             throw new RuntimeException("GET directory, got response code " + response.statusCode());
