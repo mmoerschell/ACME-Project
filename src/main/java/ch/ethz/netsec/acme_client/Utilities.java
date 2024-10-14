@@ -23,6 +23,16 @@ public class Utilities {
         return sb.toString();
     }
 
+    public static byte[] removeLeadingZeroes(byte[] data) {
+        if (data == null)
+            return null;
+        int firstNonZero = 0;
+        for (; firstNonZero < data.length && data[firstNonZero] == 0; ++firstNonZero);
+        byte[] res = new byte[data.length - firstNonZero];
+        System.arraycopy(data, firstNonZero, res, 0, res.length);
+        return res;
+    }
+
     public static final String CHECKMARK = "\u2705";
 
 }

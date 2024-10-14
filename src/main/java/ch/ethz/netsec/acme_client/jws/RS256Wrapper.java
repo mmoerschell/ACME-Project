@@ -2,47 +2,49 @@ package ch.ethz.netsec.acme_client.jws;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.security.PublicKey;
 
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.security.spec.RSAPrivateKeySpec;
-import java.security.spec.RSAPublicKeySpec;
-import java.security.spec.X509EncodedKeySpec;
+import ch.ethz.netsec.acme_client.Utilities;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.bouncycastle.util.io.pem.PemObject;
-import org.bouncycastle.util.io.pem.PemReader;
-
-import java.io.StringReader;
-import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.PrivateKey;
-import java.security.PublicKey;
-import java.security.Security;
+import java.util.Optional;
+import java.security.*;
+import java.security.interfaces.*;
 
 public class RS256Wrapper {
 
-    public RS256Wrapper() {
-        // Uses example key from RFC8555
+    public RS256Wrapper() throws NoSuchAlgorithmException, NoSuchProviderException {
         gson = new Gson();
-        this.rsaKey = gson.fromJson(dummyKey, JWK_RSA.class);
-        this.privateKey = getAppendix21ExamplePrivateKey();
-    }
-    
-    public RS256Wrapper(JWK_RSA rsaKey, PrivateKey privateKey) {
-        // TODO: remove arguments, build public/private keys
-        gson = new Gson();
-        this.rsaKey = rsaKey;
-        this.privateKey = privateKey;
+
+        // Build new key pair
+        KeyPairGenerator keyPairGen = KeyPairGenerator.getInstance("RSA", "BC");
+        keyPairGen.initialize(4096);
+        KeyPair pair = keyPairGen.generateKeyPair();
+
+        // Extract public key
+        RSAPublicKey publicKey = (RSAPublicKey) pair.getPublic();
+
+        // Extract n, e for JWK
+        byte[] modulus = publicKey.getModulus().toByteArray();
+        byte[] publicExponent = publicKey.getPublicExponent().toByteArray();
+        modulus = Utilities.removeLeadingZeroes(modulus);
+        publicExponent = Utilities.removeLeadingZeroes(publicExponent);
+        // System.err.println(String.format("modulus: %d public exponent: %d", modulus.length, publicExponent.length));
+
+        // Base64 URL encode the values
+        this.rsaKey = new JWK_RSA();
+        rsaKey.kty = "RSA";
+        rsaKey.n = Base64URL.encode(modulus);
+        rsaKey.e = Base64URL.encode(publicExponent);
+        // System.out.println(gson.toJson(rsaKey, JWK_RSA.class));
+        this.privateKey = pair.getPrivate();
     }
 
-    public String produce(String nonce, String url, String payload) {
+    public String produce(Optional<String> kid, String nonce, String url, String payload) {
         JsonObject header = new JsonObject();
         header.addProperty("alg", "RS256");
-        JsonObject jwk = JsonParser.parseString(dummyKeyPublic).getAsJsonObject();
-        header.add("jwk", jwk);
+        if (!kid.isPresent())
+            header.add("jwk", gson.toJsonTree(rsaKey).getAsJsonObject());
+        else
+            header.addProperty("kid", kid.get());
         header.addProperty("nonce", nonce);
         header.addProperty("url", url);
 
@@ -52,7 +54,6 @@ public class RS256Wrapper {
         holyGrail.addProperty("payload", jwt[1]);
         holyGrail.addProperty("signature", jwt[2]);
 
-        first = false;
         return holyGrail.toString();
     }
 
@@ -60,28 +61,5 @@ public class RS256Wrapper {
 
     private JWK_RSA rsaKey;
     private PrivateKey privateKey;
-    private boolean first = true;
-
-    private static PrivateKey getAppendix21ExamplePrivateKey() {
-        try {
-            // Load JSON
-            Gson gson = new Gson();
-            JWK_RSA jwk = gson.fromJson(dummyKey, JWK_RSA.class);
-            BigInteger n = new BigInteger(1, Base64URL.decode(jwk.n));
-            BigInteger d = new BigInteger(1, Base64URL.decode(jwk.d));
-
-            // Build private key
-            RSAPrivateKeySpec privateKeySpec = new RSAPrivateKeySpec(n, d);
-            KeyFactory keyFactory = KeyFactory.getInstance("RSA", "BC");
-            return keyFactory.generatePrivate(privateKeySpec);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.exit(1);
-            return null;
-        }
-    }
-    private static final String dummyKeyPublic = "{\"kty\":\"RSA\",\"n\":\"ofgWCuLjybRlzo0tZWJjNiuSfb4p4fAkd_wWJcyQoTbji9k0l8W26mPddxHmfHQp-Vaw-4qPCJrcS2mJPMEzP1Pt0Bm4d4QlL-yRT-SFd2lZS-pCgNMsD1W_YpRPEwOWvG6b32690r2jZ47soMZo9wGzjb_7OMg0LOL-bSf63kpaSHSXndS5z5rexMdbBYUsLA9e-KXBdQOS-UTo7WTBEMa2R2CapHg665xsmtdVMTBQY4uDZlxvb3qCo5ZwKh9kG4LT6_I5IhlJH7aGhyxXFvUK-DWNmoudF8NAco9_h9iaGNj8q2ethFkMLs91kzk2PAcDTW9gb54h4FRWyuXpoQ\",\"e\":\"AQAB\"}";
-    private static final String dummyKey = "{\"kty\":\"RSA\",\"n\":\"ofgWCuLjybRlzo0tZWJjNiuSfb4p4fAkd_wWJcyQoTbji9k0l8W26mPddxHmfHQp-Vaw-4qPCJrcS2mJPMEzP1Pt0Bm4d4QlL-yRT-SFd2lZS-pCgNMsD1W_YpRPEwOWvG6b32690r2jZ47soMZo9wGzjb_7OMg0LOL-bSf63kpaSHSXndS5z5rexMdbBYUsLA9e-KXBdQOS-UTo7WTBEMa2R2CapHg665xsmtdVMTBQY4uDZlxvb3qCo5ZwKh9kG4LT6_I5IhlJH7aGhyxXFvUK-DWNmoudF8NAco9_h9iaGNj8q2ethFkMLs91kzk2PAcDTW9gb54h4FRWyuXpoQ\",\"e\":\"AQAB\",\"d\":\"Eq5xpGnNCivDflJsRQBXHx1hdR1k6Ulwe2JZD50LpXyWPEAeP88vLNO97IjlA7_GQ5sLKMgvfTeXZx9SE-7YwVol2NXOoAJe46sui395IW_GO-pWJ1O0BkTGoVEn2bKVRUCgu-GjBVaYLU6f3l9kJfFNS3E0QbVdxzubSu3Mkqzjkn439X0M_V51gfpRLI9JYanrC4D4qAdGcopV_0ZHHzQlBjudU2QvXt4ehNYTCBr6XCLQUShb1juUO1ZdiYoFaFQT5Tw8bGUl_x_jTj3ccPDVZFD9pIuhLhBOneufuBiB4cS98l2SR_RQyGWSeWjnczT0QU91p1DhOVRuOopznQ\",\"p\":\"4BzEEOtIpmVdVEZNCqS7baC4crd0pqnRH_5IB3jw3bcxGn6QLvnEtfdUdiYrqBdss1l58BQ3KhooKeQTa9AB0Hw_Py5PJdTJNPY8cQn7ouZ2KKDcmnPGBY5t7yLc1QlQ5xHdwW1VhvKn-nXqhJTBgIPgtldC-KDV5z-y2XDwGUc\",\"q\":\"uQPEfgmVtjL0Uyyx88GZFF1fOunH3-7cepKmtH4pxhtCoHqpWmT8YAmZxaewHgHAjLYsp1ZSe7zFYHj7C6ul7TjeLQeZD_YwD66t62wDmpe_HlB-TnBA-njbglfIsRLtXlnDzQkv5dTltRJ11BKBBypeeF6689rjcJIDEz9RWdc\",\"dp\":\"BwKfV3Akq5_MFZDFZCnW-wzl-CCo83WoZvnLQwCTeDv8uzluRSnm71I3QCLdhrqE2e9YkxvuxdBfpT_PI7Yz-FOKnu1R6HsJeDCjn12Sk3vmAktV2zb34MCdy7cpdTh_YVr7tss2u6vneTwrA86rZtu5Mbr1C1XsmvkxHQAdYo0\",\"dq\":\"h_96-mK1R_7glhsum81dZxjTnYynPbZpHziZjeeHcXYsXaaMwkOlODsWa7I9xXDoRwbKgB719rrmI2oKr6N3Do9U0ajaHF-NKJnwgjMd2w9cjz3_-kyNlxAr2v4IKhGNpmM5iIgOS1VZnOZ68m6_pbLBSp3nssTdlqvd0tIiTHU\",\"qi\":\"IYd7DHOhrWvxkwPQsRM2tOgrjbcrfvtQJipd-DlcxyVuuM9sQLdgjVk2oy26F0EmpScGLq2MowX7fhd_QJQ3ydy5cY7YIBi87w93IKLEdfnbJtoOPLUW0ITrJReOgo1cq9SbsxYawBgfp_gh6A5603k2-ZQwVK0JKSHuLFkuQ3U\"}";
 
 }

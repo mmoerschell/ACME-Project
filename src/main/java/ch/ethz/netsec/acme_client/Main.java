@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Security;
 
+import java.util.Optional;
 import javax.net.ssl.*;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.util.Characters;
@@ -109,18 +110,17 @@ class Main {
             RS256Wrapper rs256Wrapper = new RS256Wrapper();
             JsonObject accountManagement = new JsonObject();
             accountManagement.addProperty("termsOfServiceAgreed", true);
-            String meaningful = rs256Wrapper.produce(nonce, directory.newAccount, accountManagement.toString());
+            String body = rs256Wrapper.produce(Optional.empty(), nonce, directory.newAccount, accountManagement.toString());
             request = HttpRequest.newBuilder()
                     .uri(new URI(directory.newAccount))
                     .header("Content-Type", "application/jose+json")
-                    .POST(HttpRequest.BodyPublishers.ofString(meaningful))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 201)
                 throw new RuntimeException("POST newAccount, got response code " + response.statusCode());
             final String kid = response.headers().firstValue("Location").get();
             System.out.println(Utilities.CHECKMARK + " new account: " + kid);
-            System.out.println(response.body());
 
             // ACTION: Submit order      POST newOrder                   201 -> order
             // ACTION: Fetch challenges  POST-as-GET order's             200
