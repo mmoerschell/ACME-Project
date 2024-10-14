@@ -3,10 +3,13 @@ package ch.ethz.netsec.acme_client;
 import ch.ethz.netsec.acme_client.DNSServer;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.security.Security;
-import java.util.concurrent.TimeUnit;
 
+import javax.net.ssl.*;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import ch.ethz.netsec.acme_client.HTTP01Handler;
@@ -63,10 +66,26 @@ class Main {
 
             // Your code should go here
 
+            /* Starting off with GET directory */
+            final HttpClient client = HttpClient.newHttpClient();
+            final HttpRequest request = HttpRequest.newBuilder()
+                    .uri(new URI(clArgumentsParser.getDirectory()))
+                    .GET()
+                    .build();
+            final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            System.out.println("Response Code: " + response.statusCode());
+            System.out.println("Response: " + response.body());
+
             http01_server.stop(0);
             dns01_server.stop();
+
+        } catch (SSLHandshakeException e) {
+            System.out.println("It's beginning to look a lot like the server has an invalid certificate.");
+            System.out.println(e.getMessage());
+            System.exit(0);
         } catch (Exception e) {
             e.printStackTrace();
+            System.exit(1);
         }
     }
 }
