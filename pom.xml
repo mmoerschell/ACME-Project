@@ -23,6 +23,14 @@
         <version>3.6.1</version>
     </dependency>
 
+    <!-- https://mvnrepository.com/artifact/dnsjava/dnsjava -->
+    <dependency>
+        <groupId>dnsjava</groupId>
+        <artifactId>dnsjava</artifactId>
+        <version>3.6.2</version>
+    </dependency>
+
+
     <!-- https://mvnrepository.com/artifact/commons-cli/commons-cli -->
     <dependency>
         <groupId>commons-cli</groupId>
