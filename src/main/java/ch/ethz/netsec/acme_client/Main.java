@@ -129,7 +129,7 @@ class Main {
             JsonArray newOrderDomains = new JsonArray();
             for (String domain: clArgumentsParser.getDomains()) {
                 JsonObject newDomain = new JsonObject();
-                newDomain.addProperty("type", clArgumentsParser.isDNSChallenge() ? "dns" : "https");
+                newDomain.addProperty("type", clArgumentsParser.isDNSChallenge() ? "dns" : "http");
                 newDomain.addProperty("value", domain);
                 newOrderDomains.add(newDomain);
             }
