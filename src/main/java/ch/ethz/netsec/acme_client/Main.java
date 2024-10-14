@@ -1,6 +1,8 @@
 package ch.ethz.netsec.acme_client;
 
 import ch.ethz.netsec.acme_client.DNSServer;
+
+import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -11,6 +13,7 @@ import java.security.Security;
 
 import javax.net.ssl.*;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.util.Characters;
 
 import ch.ethz.netsec.acme_client.HTTP01Handler;
 import ch.ethz.netsec.acme_client.jws.RS256;
@@ -25,6 +28,9 @@ class Main {
 
             // Register Bouncy Castle as a provider.
             Security.addProvider(new BouncyCastleProvider());
+
+            // Have a GSON instance ready
+            final Gson gson = new Gson();
 
             /* CL arguments, sanity checks */
 
@@ -54,6 +60,8 @@ class Main {
             // Revoke
             System.out.println("Revoke: " + (clArgumentsParser.hasRevoke() ? "yes" : "no"));
 
+            System.out.println("------------------------------------------------------------------------");
+
             /* Servers */
 
             HttpServer http01_server = HttpServer.create(new InetSocketAddress("0.0.0.0", 5002), 0); // challenge server
@@ -66,24 +74,70 @@ class Main {
 
             // Your code should go here
 
-            /* Starting off with GET directory */
+            /* HTTP client, request/response used for communication with ACME server */
+
             final HttpClient client = HttpClient.newHttpClient();
-            final HttpRequest request = HttpRequest.newBuilder()
-                    .uri(new URI(clArgumentsParser.getDirectory()))
-                    .GET()
+            HttpRequest request = null;
+            HttpResponse<String> response = null;
+
+
+            // ACTION: Get directory     GET  directory                  200
+            request = HttpRequest.newBuilder()
+            .uri(new URI(clArgumentsParser.getDirectory()))
+            .GET()
+            .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200)
+            throw new RuntimeException("GET directory, got response code " + response.statusCode());
+            final ACME_Directory directory = gson.fromJson(response.body(), ACME_Directory.class);
+            System.out.println(Utilities.CHECKMARK + " directory");
+
+            // ACTION: Get nonce         HEAD newNonce                   200
+            request = HttpRequest.newBuilder()
+                    .uri(new URI(directory.newNonce))
+                    .method("HEAD", HttpRequest.BodyPublishers.noBody())
                     .build();
-            final HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println("Response Code: " + response.statusCode());
-            System.out.println("Response: " + response.body());
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200)
+                throw new RuntimeException("HEAD newNonce, got response code " + response.statusCode());
+            String nonce = response.headers().firstValue("replay-nonce").get();
+            System.out.println(Utilities.CHECKMARK + " nonce: " + nonce);
+
+            // ACTION: Create account    POST newAccount                 201 -> account
+            request = HttpRequest.newBuilder()
+                    .uri(new URI(directory.newAccount))
+                    .header("Content-Type", "application/jose+json")
+                    .POST(HttpRequest.BodyPublishers.ofString("TODO"))
+                    .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            System.out.println(response.statusCode());
+            System.out.println(response.body());
+
+            // ACTION: Submit order      POST newOrder                   201 -> order
+            // ACTION: Fetch challenges  POST-as-GET order's             200
+            //                           authorization urls
+            // ACTION: Respond to        POST authorization challenge    200
+            //         challenges        urls
+            // ACTION: Poll for status   POST-as-GET order               200
+            // ACTION: Finalize order    POST order's finalize url       200
+            // ACTION: Poll for status   POST-as-GET order               200
+            // ACTION: Download          POST-as-GET order's             200
+            //         certificate       certificate url
 
             http01_server.stop(0);
             dns01_server.stop();
 
         } catch (SSLHandshakeException e) {
+            // DNS, SSL problems
             System.out.println("It's beginning to look a lot like the server has an invalid certificate.");
             System.out.println(e.getMessage());
             System.exit(0);
+        } catch (RuntimeException e) {
+            // Protocol issues
+            System.out.println("Error: " + e.getMessage());
+            System.exit(0);
         } catch (Exception e) {
+            // Other
             e.printStackTrace();
             System.exit(1);
         }

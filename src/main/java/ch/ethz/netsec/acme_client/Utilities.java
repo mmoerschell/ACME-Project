@@ -23,4 +23,6 @@ public class Utilities {
         return sb.toString();
     }
 
+    public static final String CHECKMARK = "\u2705";
+
 }
