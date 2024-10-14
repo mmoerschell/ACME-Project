@@ -129,7 +129,7 @@ class Main {
             JsonArray newOrderDomains = new JsonArray();
             for (String domain: clArgumentsParser.getDomains()) {
                 JsonObject newDomain = new JsonObject();
-                newDomain.addProperty("type", clArgumentsParser.isDNSChallenge() ? "dns" : "http");
+                newDomain.addProperty("type", "dns");
                 newDomain.addProperty("value", domain);
                 newOrderDomains.add(newDomain);
             }
@@ -142,7 +142,7 @@ class Main {
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 201)
-                throw new RuntimeException("POST newOrder, got response code " + response.statusCode());
+                throw new RuntimeException("POST newOrder, got response code " + response.statusCode() + " " + response.body());
             nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
             System.out.println(Utilities.CHECKMARK + " new order");
 
