@@ -70,8 +70,9 @@ class Main {
 
             /* Servers */
 
+            RS256Wrapper rs256Wrapper = new RS256Wrapper();
             HttpServer http01_server = HttpServer.create(new InetSocketAddress("0.0.0.0", 5002), 0); // challenge server
-            HTTP01Handler http01Handler = new HTTP01Handler();
+            HTTP01Handler http01Handler = new HTTP01Handler(rs256Wrapper.getJWK());
             http01_server.createContext("/", http01Handler);
             DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address());
             DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
@@ -87,7 +88,6 @@ class Main {
             final HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = null;
             HttpResponse<String> response = null;
-            RS256Wrapper rs256Wrapper = new RS256Wrapper();
 
 
             // ACTION: Get directory     GET  directory                  200
@@ -204,7 +204,6 @@ class Main {
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
             for (int i = 0; i < clArgumentsParser.getDomains().length; ++i) {
-                final String domain = clArgumentsParser.getDomains()[i];
                 // Indicate to server that we are ready
                 request = HttpRequest.newBuilder()
                         .uri(new URI(authorizationChallengeUrls.get(i)))
@@ -216,9 +215,9 @@ class Main {
                 System.out.println(response.statusCode());
                 System.out.println(response.body());
                 nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
-                Thread.sleep(2000);
             }
 
+            Thread.sleep(20000);
 
 
             // ACTION: Poll for status   POST-as-GET order               200
