@@ -4,7 +4,9 @@ import ch.ethz.netsec.acme_client.DNSServer;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -12,7 +14,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.Security;
-
+import java.util.ArrayList;
 import java.util.Optional;
 import javax.net.ssl.*;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -144,10 +146,34 @@ class Main {
             if (response.statusCode() != 201)
                 throw new RuntimeException("POST newOrder, got response code " + response.statusCode() + " " + response.body());
             nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+            JsonObject newOrderResponse = JsonParser.parseString(response.body()).getAsJsonObject();
+            final String finalizeUrl = newOrderResponse.get("finalize").getAsString();
+            ArrayList<String> authorizationUrls = new ArrayList<>();
+            for (JsonElement e: newOrderResponse.getAsJsonArray("authorizations"))
+                authorizationUrls.add(e.getAsString());
+            if (clArgumentsParser.getDomains().length != authorizationUrls.size())
+                throw new RuntimeException(String.format("%d domains vs. %d authorizations links mismatch", clArgumentsParser.getDomains().length, authorizationUrls.size()));
             System.out.println(Utilities.CHECKMARK + " new order");
 
             // ACTION: Fetch challenges  POST-as-GET order's             200
             //                           authorization urls
+            for (int i = 0; i < clArgumentsParser.getDomains().length; ++i)
+            {
+                final String domain = clArgumentsParser.getDomains()[i];
+                final String authUrl = authorizationUrls.get(i);
+                request = HttpRequest.newBuilder()
+                        .uri(new URI(authUrl))
+                        .header("Content-Type", "application/jose+json")
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authUrl, "")))
+                        .build();
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200)
+                    throw new RuntimeException("POST-as-GET, order authorization, got " + response.statusCode() + " " + response.body());
+                nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+                System.out.println(response.statusCode());
+                System.err.println(response.body());
+            }
+
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
             // ACTION: Poll for status   POST-as-GET order               200
