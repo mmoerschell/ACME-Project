@@ -11,11 +11,17 @@ import org.xbill.DNS.Flags;
 import org.xbill.DNS.DClass;
 
 class DNS01Handler implements DNSHandler {
+
+    public DNS01Handler() {
+        System.out.println("[DNS01 Handler] started up");
+    }
+
     public Message handle(Message query) {
         Message reply = new Message(query.getHeader().getID());
         reply.getHeader().setFlag(Flags.QR);
         reply.addRecord(query.getQuestion(), Section.QUESTION);
 
+        System.out.println("[DNS01 Handler] got a query: " + query.toString());
         try {
             // The actual DNS record in the response is defined here
             reply.addRecord(
