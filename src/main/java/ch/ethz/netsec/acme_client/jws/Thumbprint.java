@@ -2,8 +2,12 @@ package ch.ethz.netsec.acme_client.jws;
 
 import com.google.gson.JsonObject;
 
+import java.nio.charset.StandardCharsets;
+
+import org.bouncycastle.jcajce.provider.digest.SHA256;
+
 public class Thumbprint {
-    
+
     public Thumbprint(JWK_RSA rsaKey) {
         // Check RSA key for our purposes
         if (rsaKey.kty == null || !rsaKey.kty.equals("RSA"))
@@ -19,7 +23,10 @@ public class Thumbprint {
         o.addProperty("kty", rsaKey.kty);
         o.addProperty("n", rsaKey.n);
         jwk = o.toString();
-        System.out.println(jwk);
+    }
+
+    public byte[] getDigest() {
+        return new SHA256.Digest().digest(jwk.getBytes(StandardCharsets.UTF_8));
     }
 
     public String getJWK() {

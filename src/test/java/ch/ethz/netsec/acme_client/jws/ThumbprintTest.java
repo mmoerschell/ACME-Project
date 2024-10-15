@@ -56,6 +56,7 @@ public class ThumbprintTest {
         Gson gson = new Gson();
         Thumbprint t = new Thumbprint(gson.fromJson(rfc7638Sec31ExampleJWK, JWK_RSA.class));
         assertArrayEquals(rfc7638Sec31ExampleJWKBytes, t.getJWK().getBytes(StandardCharsets.UTF_8));
+        assertArrayEquals(rfc7638Sec31ExampleJWKDigest, t.getDigest());
     }
 
     private static final String rfc7638Sec31ExampleJWK = "{\"kty\":\"RSA\",\"n\":\"0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw\",\"e\":\"AQAB\",\"alg\":\"RS256\",\"kid\":\"2011-04-29\"}";
@@ -85,5 +86,11 @@ public class ThumbprintTest {
             110, 105, 73, 113, 98, 119, 48, 76, 115, 49, 106, 70, 52, 52, 45, 99,
             115, 70, 67, 117, 114, 45, 107, 69, 103, 85, 56, 97, 119, 97, 112,
             74, 122, 75, 110, 113, 68, 75, 103, 119, 34, 125 };
+    private static final byte[] rfc7638Sec31ExampleJWKDigest = new byte[] {
+            55, 54, (byte) 203, (byte) 177, 120, 124, (byte) 184, 48, (byte) 156,
+            119, (byte) 238, (byte) 140, 55, 5, (byte) 197, (byte) 225, 111,
+            (byte) 251, (byte) 158, (byte) 133, (byte) 151, 21, (byte) 144, 31,
+            30, 76, 89, (byte) 177, 17, (byte) 130, (byte) 245, 123
+    };
 
 }
