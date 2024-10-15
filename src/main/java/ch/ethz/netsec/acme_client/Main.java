@@ -152,14 +152,16 @@ class Main {
             for (JsonElement e: newOrderResponse.getAsJsonArray("authorizations"))
                 authorizationUrls.add(e.getAsString());
             if (clArgumentsParser.getDomains().length != authorizationUrls.size())
-                throw new RuntimeException(String.format("%d domains vs. %d authorizations links mismatch", clArgumentsParser.getDomains().length, authorizationUrls.size()));
+                throw new RuntimeException(String.format("%d domains vs. %d authorization links mismatch", clArgumentsParser.getDomains().length, authorizationUrls.size()));
             System.out.println(Utilities.CHECKMARK + " new order");
 
             // ACTION: Fetch challenges  POST-as-GET order's             200
             //                           authorization urls
+            ArrayList<String> authorizationChallengeUrls = new ArrayList<>();
+            ArrayList<String> challengeTokens = new ArrayList<>();
             for (int i = 0; i < clArgumentsParser.getDomains().length; ++i)
             {
-                final String domain = clArgumentsParser.getDomains()[i];
+                // final String domain = clArgumentsParser.getDomains()[i];
                 final String authUrl = authorizationUrls.get(i);
                 request = HttpRequest.newBuilder()
                         .uri(new URI(authUrl))
@@ -170,9 +172,24 @@ class Main {
                 if (response.statusCode() != 200)
                     throw new RuntimeException("POST-as-GET, order authorization, got " + response.statusCode() + " " + response.body());
                 nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
-                System.out.println(response.statusCode());
-                System.err.println(response.body());
+                JsonObject fetchChallengesResponse = JsonParser.parseString(response.body()).getAsJsonObject();
+                boolean flag = false;
+                for (JsonElement e: fetchChallengesResponse.getAsJsonArray("challenges")) {
+                    JsonObject o = e.getAsJsonObject();
+                    if (clArgumentsParser.isDNSChallenge() && o.get("type").getAsString().equals("dns-01")) {
+                        authorizationChallengeUrls.add(o.get("url").getAsString());
+                        challengeTokens.add(o.get("token").getAsString());
+                        flag = true;
+                    } else if (clArgumentsParser.isHTTPChallenge() && o.get("type").getAsString().equals("http-01")) {
+                        authorizationChallengeUrls.add(o.get("url").getAsString());
+                        challengeTokens.add(o.get("token").getAsString());
+                        flag = true;
+                    }
+                }
+                if (!flag)
+                    throw new RuntimeException("Could not find desired challenge type: " + response.body());
             }
+            System.out.println(Utilities.CHECKMARK + String.format(" fetch challenges (%d)", clArgumentsParser.getDomains().length));
 
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
