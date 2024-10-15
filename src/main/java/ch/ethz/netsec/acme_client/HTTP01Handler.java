@@ -15,8 +15,8 @@ class HTTP01Handler implements HttpHandler {
 
     @Override
     public synchronized void handle(HttpExchange t) throws IOException {
-        System.out.println("[HTTP01 Handler] got a request");
-        String response = this.token;
+        System.out.println("[HTTP01 Handler] got a request " + t.getRequestURI().toString());
+        String response = this.token; // TODO: some proper responding here
         t.sendResponseHeaders(200, response.length());
         OutputStream os = t.getResponseBody();
         os.write(response.getBytes());

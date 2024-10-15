@@ -70,10 +70,11 @@ class Main {
 
             /* Servers */
 
-            HttpServer http01_server = HttpServer.create(new InetSocketAddress(clArgumentsParser.getIPv4Address(), 5002), 0); // challenge server
+            HttpServer http01_server = HttpServer.create(new InetSocketAddress("0.0.0.0", 5002), 0); // challenge server
             HTTP01Handler http01Handler = new HTTP01Handler();
             http01_server.createContext("/", http01Handler);
-            DNSServer dns01_server = new DNSServer(new InetSocketAddress(clArgumentsParser.getIPv4Address(), 10053), new DNS01Handler());
+            DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address());
+            DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
             // Hint: You will need more HTTP servers
 
             http01_server.start();
@@ -196,16 +197,23 @@ class Main {
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
             for (int i = 0; i < clArgumentsParser.getDomains().length; ++i) {
+                final String domain = clArgumentsParser.getDomains()[i];
                 System.out.println("Authorization URL: " + authorizationUrls.get(i));
                 System.out.println("Authorization challenge URL: " + authorizationChallengeUrls.get(i));
                 // Give token to HTTP server
+                // TODO: make this whole thing parallel, use hashmaps
                 http01Handler.setToken(challengeTokens.get(i));
                 // Indicate to server that we are ready
+                JsonObject authorizationChallengePayload = new JsonObject();
+                JsonObject authorizationChallengePayloadIdentifier = new JsonObject();
+                authorizationChallengePayloadIdentifier.addProperty("type", "dns");
+                authorizationChallengePayloadIdentifier.addProperty("value", domain);
+                authorizationChallengePayload.add("identifier", authorizationChallengePayloadIdentifier);
                 request = HttpRequest.newBuilder()
-                    .uri(new URI(authorizationChallengeUrls.get(i)))
-                    .header("Content-Type", "application/jose+json")
-                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), "")))
-                    .build();
+                        .uri(new URI(authorizationChallengeUrls.get(i)))
+                        .header("Content-Type", "application/jose+json")
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), authorizationChallengePayload.toString())))
+                        .build();
                 response = client.send(request, HttpResponse.BodyHandlers.ofString());
                 // TODO: reject bad responses
                 System.out.println(response.statusCode());
