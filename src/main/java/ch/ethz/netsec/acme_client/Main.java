@@ -187,6 +187,7 @@ class Main {
                         flag = true;
                     }
                 }
+                System.out.println(response.body());
                 if (!flag)
                     throw new RuntimeException("Could not find desired challenge type: " + response.body());
             }
@@ -194,27 +195,23 @@ class Main {
 
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
-            if (clArgumentsParser.isDNSChallenge()) {
-                for (int i = 0; i < clArgumentsParser.getDomains().length; ++i) {
-                    System.out.println("Authorization URL: " + authorizationUrls.get(i));
-                    System.out.println("Authorization challenge URL: " + authorizationChallengeUrls.get(i));
-                    // Give token to HTTP server
-                    // http01Handler.setToken(challengeTokens.get(i));
-                    // Indicate to server that we are ready
-                    request = HttpRequest.newBuilder()
-                        .uri(new URI(authorizationChallengeUrls.get(i)))
-                        .header("Content-Type", "application/jose+json")
-                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), "")))
-                        .build();
-                    response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                    // TODO: reject bad responses
-                    System.out.println(response.statusCode());
-                    System.out.println(response.body());
-                    nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
-                    Thread.sleep(2000);
-                }
-            } else {
-                throw new RuntimeException("Can't do that just yet.");
+            for (int i = 0; i < clArgumentsParser.getDomains().length; ++i) {
+                System.out.println("Authorization URL: " + authorizationUrls.get(i));
+                System.out.println("Authorization challenge URL: " + authorizationChallengeUrls.get(i));
+                // Give token to HTTP server
+                http01Handler.setToken(challengeTokens.get(i));
+                // Indicate to server that we are ready
+                request = HttpRequest.newBuilder()
+                    .uri(new URI(authorizationChallengeUrls.get(i)))
+                    .header("Content-Type", "application/jose+json")
+                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), "")))
+                    .build();
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                // TODO: reject bad responses
+                System.out.println(response.statusCode());
+                System.out.println(response.body());
+                nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+                Thread.sleep(2000);
             }
 
 
