@@ -38,6 +38,10 @@ public class RS256Wrapper {
         this.privateKey = pair.getPrivate();
     }
 
+    public JWK_RSA getJWK() {
+        return rsaKey;
+    }
+
     public String produce(Optional<String> kid, String nonce, String url, String payload) {
         JsonObject header = new JsonObject();
         header.addProperty("alg", "RS256");
