@@ -194,25 +194,22 @@ class Main {
             }
             System.out.println(Utilities.CHECKMARK + String.format(" fetch challenges (%d)", clArgumentsParser.getDomains().length));
 
+            // Set up Http challenges
+            if (!clArgumentsParser.isHTTPChallenge())
+                throw new RuntimeException("Only dealing with http01 at the moment.");
+            // TODO: deal with dns01
+            for (String token: challengeTokens)
+                http01Handler.addToken(token);
+
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
             for (int i = 0; i < clArgumentsParser.getDomains().length; ++i) {
                 final String domain = clArgumentsParser.getDomains()[i];
-                System.out.println("Authorization URL: " + authorizationUrls.get(i));
-                System.out.println("Authorization challenge URL: " + authorizationChallengeUrls.get(i));
-                // Give token to HTTP server
-                // TODO: make this whole thing parallel, use hashmaps
-                http01Handler.setToken(challengeTokens.get(i));
                 // Indicate to server that we are ready
-                JsonObject authorizationChallengePayload = new JsonObject();
-                JsonObject authorizationChallengePayloadIdentifier = new JsonObject();
-                authorizationChallengePayloadIdentifier.addProperty("type", "dns");
-                authorizationChallengePayloadIdentifier.addProperty("value", domain);
-                authorizationChallengePayload.add("identifier", authorizationChallengePayloadIdentifier);
                 request = HttpRequest.newBuilder()
                         .uri(new URI(authorizationChallengeUrls.get(i)))
                         .header("Content-Type", "application/jose+json")
-                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), authorizationChallengePayload.toString())))
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), "{}"))) // see page 54
                         .build();
                 response = client.send(request, HttpResponse.BodyHandlers.ofString());
                 // TODO: reject bad responses
