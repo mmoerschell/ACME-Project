@@ -24,7 +24,7 @@ class DNS01Handler implements DNSHandler {
         reply.addRecord(query.getQuestion(), Section.QUESTION);
 
 
-        System.out.println("[DNS01 Handler] got a query: " + query.getQuestion().toString());
+        System.out.println("[DNS01 Handler] query: " + query.getQuestion().toString());
         try {
             if (query.getQuestion().getType() == 16) {
                 // TXT

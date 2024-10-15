@@ -19,7 +19,7 @@ class HTTP01Handler implements HttpHandler {
     }
 
     public synchronized void addToken(String token) {
-        System.out.println(String.format("[HTTP01 Handler] add token %s", token));
+        // System.out.println(String.format("[HTTP01 Handler] add token %s", token));
         final String keyAuthorization = token + "." + Base64URL.encode(thumbprint.getDigest());
         tokens.put(token, keyAuthorization);
     }
@@ -31,15 +31,15 @@ class HTTP01Handler implements HttpHandler {
             url = url.substring(0, url.length() - 1);
         final String[] urlSplit = url.split("/");
         final String token = urlSplit[urlSplit.length - 1];
-        System.out.println("[HTTP01 Handler] got a request " + url);
-        System.out.println("[HTTP01 Handler] token " + token);
+        // System.out.println("[HTTP01 Handler] got a request " + url);
+        System.out.println("[HTTP01 Handler] request for token " + token);
         String thumbprint = tokens.get(token);
         if (thumbprint == null) {
             System.out.println("[HTTP01 Handler] SUSPICIOUS: no entry for this token!!");
             thumbprint = "noluck";
         }
         String response = thumbprint;
-        System.out.println("[HTTP01 Handler] sending back " + response);
+        // System.out.println("[HTTP01 Handler] sending back " + response);
         t.getResponseHeaders().add("Content-Type", "application/octet-stream");
         t.sendResponseHeaders(200, response.length());
         OutputStream os = t.getResponseBody();

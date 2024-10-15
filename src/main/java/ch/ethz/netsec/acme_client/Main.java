@@ -188,7 +188,6 @@ class Main {
                         flag = true;
                     }
                 }
-                System.out.println(response.body());
                 if (!flag)
                     throw new RuntimeException("Could not find desired challenge type: " + response.body());
             }
@@ -211,16 +210,16 @@ class Main {
                         .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, authorizationChallengeUrls.get(i), "{}"))) // see page 54
                         .build();
                 response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                // TODO: reject bad responses
-                System.out.println(response.statusCode());
-                System.out.println(response.body());
+                if (response.statusCode() != 200)
+                    throw new RuntimeException("POST authorization challenge, got response code " + response.statusCode() + " " + response.body());
                 nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
             }
-
-            Thread.sleep(20000);
-
+            System.out.println(Utilities.CHECKMARK + String.format(" trigger challenges from server (%d)", clArgumentsParser.getDomains().length));
 
             // ACTION: Poll for status   POST-as-GET order               200
+            // TODO: do some actual polling
+            Thread.sleep(20000);
+
             // ACTION: Finalize order    POST order's finalize url       200
             // ACTION: Poll for status   POST-as-GET order               200
             // ACTION: Download          POST-as-GET order's             200
