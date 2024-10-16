@@ -12,16 +12,23 @@ import ch.ethz.netsec.acme_client.jws.Thumbprint;
 
 import com.sun.net.httpserver.HttpExchange;
 
+import java.util.List;
 class HTTP01Handler implements HttpHandler {
 
     public HTTP01Handler(JWK_RSA rsaKey) {
         thumbprint = new Thumbprint(rsaKey);
     }
 
-    public synchronized void addToken(String token) {
-        // System.out.println(String.format("[HTTP01 Handler] add token %s", token));
-        final String keyAuthorization = token + "." + Base64URL.encode(thumbprint.getDigest());
-        tokens.put(token, keyAuthorization);
+    public Thumbprint getThumbprint() {
+        return thumbprint;
+    }
+
+    public synchronized void addTokens(List<String> tokens) {
+        for (String token: tokens) {
+            // System.out.println(String.format("[HTTP01 Handler] add token %s", token));
+            final String keyAuthorization = token + "." + Base64URL.encode(thumbprint.getDigest());
+            this.tokens.put(token, keyAuthorization);
+        }
     }
 
     @Override

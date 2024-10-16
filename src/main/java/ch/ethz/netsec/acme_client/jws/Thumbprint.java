@@ -29,6 +29,10 @@ public class Thumbprint {
         return new SHA256.Digest().digest(jwk.getBytes(StandardCharsets.UTF_8));
     }
 
+    public static byte[] digest(String data) {
+        return new SHA256.Digest().digest(data.getBytes(StandardCharsets.UTF_8));
+    }
+
     public String getJWK() {
         return jwk;
     }

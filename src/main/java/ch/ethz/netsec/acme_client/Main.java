@@ -73,8 +73,8 @@ class Main {
             RS256Wrapper rs256Wrapper = new RS256Wrapper();
             HttpServer http01_server = HttpServer.create(new InetSocketAddress("0.0.0.0", 5002), 0); // challenge server
             HTTP01Handler http01Handler = new HTTP01Handler(rs256Wrapper.getJWK());
-            http01_server.createContext("/", http01Handler);
-            DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address());
+            http01_server.createContext("/.well-known/acme-challenge/", http01Handler);
+            DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address(), http01Handler.getThumbprint());
             DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
             // Hint: You will need more HTTP servers
 
@@ -194,11 +194,11 @@ class Main {
             System.out.println(Utilities.CHECKMARK + String.format(" fetch challenges (%d)", clArgumentsParser.getDomains().length));
 
             // Set up Http challenges
-            if (!clArgumentsParser.isHTTPChallenge())
-                throw new RuntimeException("Only dealing with http01 at the moment.");
-            // TODO: deal with dns01
-            for (String token: challengeTokens)
-                http01Handler.addToken(token);
+            if (clArgumentsParser.isHTTPChallenge()) {
+                http01Handler.addTokens(challengeTokens);
+            } else {
+                dns01Handler.addTokens(challengeTokens);
+            }
 
             // ACTION: Respond to        POST authorization challenge    200
             //         challenges        urls
@@ -221,6 +221,8 @@ class Main {
             Thread.sleep(20000);
 
             // ACTION: Finalize order    POST order's finalize url       200
+
+
             // ACTION: Poll for status   POST-as-GET order               200
             // ACTION: Download          POST-as-GET order's             200
             //         certificate       certificate url
