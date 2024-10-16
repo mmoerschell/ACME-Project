@@ -223,7 +223,33 @@ class Main {
             // TODO:
             // "the client SHOULD NOT begin polling until it has
             // seen the validation request from the server." (page 55)
-            Thread.sleep(10000);
+            // Oh well...
+            while (true) {
+                request = HttpRequest.newBuilder()
+                        .uri(new URI(orderUrl))
+                        .header("Content-Type", "application/jose+json")
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, orderUrl, ""))) // POST-as-GET
+                        .build();
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200)
+                    throw new RuntimeException("POST-as-get order (poll 1) " + response.statusCode() + " " + response.body());
+                nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+                // Check status
+                JsonObject pollResponse = JsonParser.parseString(response.body()).getAsJsonObject();
+                final String status = pollResponse.get("status").getAsString();
+                if (status.equals("invalid")) {
+                    // Issues, stop.
+                    System.out.println("invalid order :(");
+                    throw new RuntimeException(response.body());
+                } else if (status.equals("ready")) {
+                    System.out.println(Utilities.CHECKMARK + " polling 1 completed, status is \"" + status + "\"");
+                    break;
+                } else {
+                    // Wait
+                    System.out.println("polling... status was \"" + status + "\"");
+                    Thread.sleep(1000);
+                }
+            }
 
             // ACTION: Finalize order    POST order's finalize url       200
             JsonObject finalizeOrderBody = new JsonObject();
@@ -249,7 +275,7 @@ class Main {
                         .build();
                 response = client.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200)
-                    throw new RuntimeException("POST-as-get order (poll) " + response.statusCode() + " " + response.body());
+                    throw new RuntimeException("POST-as-get order (poll 2) " + response.statusCode() + " " + response.body());
                 nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
                 // Check status
                 JsonObject pollResponse = JsonParser.parseString(response.body()).getAsJsonObject();
@@ -261,14 +287,14 @@ class Main {
                 } else if (status.equals("valid")) {
                     // Get certificate URL
                     certificateUrl = Optional.of(pollResponse.get("certificate").getAsString());
+                    System.out.println(Utilities.CHECKMARK + " polling 2 completed, status is \"" + status + "\"");
                     break;
                 } else {
                     // Wait
-                    System.out.println("polling...");
+                    System.out.println("polling... status was \"" + status + "\"");
                     Thread.sleep(1000);
                 }
             }
-            System.out.println(Utilities.CHECKMARK + " status is good");
 
             // ACTION: Download          POST-as-GET order's             200
             //         certificate       certificate url
