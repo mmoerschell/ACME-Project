@@ -34,6 +34,9 @@ class Main {
             // Register Bouncy Castle as a provider.
             Security.addProvider(new BouncyCastleProvider());
 
+            // Set up key chain
+            KeyChain keyChain = new KeyChain();
+
             // Have a GSON instance ready
             final Gson gson = new Gson();
 
@@ -69,7 +72,7 @@ class Main {
 
             /* Servers */
 
-            RS256Wrapper rs256Wrapper = new RS256Wrapper();
+            RS256Wrapper rs256Wrapper = new RS256Wrapper(keyChain.getJoseKeyPair());
             HttpServer http01_server = HttpServer.create(new InetSocketAddress("0.0.0.0", 5002), 0); // challenge server
             HTTP01Handler http01Handler = new HTTP01Handler(rs256Wrapper.getJWK());
             http01_server.createContext("/.well-known/acme-challenge/", http01Handler);
@@ -155,7 +158,7 @@ class Main {
                 authorizationUrls.add(e.getAsString());
             if (clArgumentsParser.getDomains().length != authorizationUrls.size())
                 throw new RuntimeException(String.format("%d domains vs. %d authorization links mismatch", clArgumentsParser.getDomains().length, authorizationUrls.size()));
-            System.out.println(Utilities.CHECKMARK + " new order");
+            System.out.println(Utilities.CHECKMARK + " new order: " + orderUrl);
 
             // ACTION: Fetch challenges  POST-as-GET order's             200
             //                           authorization urls
@@ -224,7 +227,7 @@ class Main {
 
             // ACTION: Finalize order    POST order's finalize url       200
             JsonObject finalizeOrderBody = new JsonObject();
-            finalizeOrderBody.addProperty("csr", CSRFactory.generate(clArgumentsParser.getDomains()));
+            finalizeOrderBody.addProperty("csr", CSRFactory.generate(clArgumentsParser.getDomains(), keyChain.getCsrKeyPair()));
             request = HttpRequest.newBuilder()
                     .uri(new URI(finalizeUrl))
                     .header("Content-Type", "application/jose+json")
@@ -278,11 +281,15 @@ class Main {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200)
                 throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
-            System.out.println(Utilities.CHECKMARK + String.format(
-                    " downloaded %d certificate%s",
-                    clArgumentsParser.getDomains().length,
-                    clArgumentsParser.getDomains().length > 1 ? "s" : ""));
-            System.out.println(response.body());
+            System.out.println(Utilities.CHECKMARK + " downloaded certificate");
+            final String certificate = response.body();
+            System.out.println(certificate);
+
+            // TODO: revoke
+
+            // TODO: serve certificates
+
+            // TODO: stop server
 
             http01_server.stop(0);
             dns01_server.stop();

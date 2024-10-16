@@ -3,7 +3,6 @@ package ch.ethz.netsec.acme_client.jws;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
-import ch.ethz.netsec.acme_client.Settings;
 import ch.ethz.netsec.acme_client.Utilities;
 
 import java.util.Optional;
@@ -12,23 +11,20 @@ import java.security.interfaces.*;
 
 public class RS256Wrapper {
 
-    public RS256Wrapper() throws NoSuchAlgorithmException, NoSuchProviderException {
+    public RS256Wrapper(KeyPair keyPair) {
         gson = new Gson();
-
-        // Build new key pair
-        KeyPairGenerator keyPairGen = KeyPairGenerator.getInstance("RSA", "BC");
-        keyPairGen.initialize(Settings.JOSE_KEY_SIZE);
-        keyPair = keyPairGen.generateKeyPair();
 
         // Extract public key
         RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
+        this.keyPair = keyPair;
 
         // Extract n, e for JWK
         byte[] modulus = publicKey.getModulus().toByteArray();
         byte[] publicExponent = publicKey.getPublicExponent().toByteArray();
         modulus = Utilities.removeLeadingZeroes(modulus);
         publicExponent = Utilities.removeLeadingZeroes(publicExponent);
-        // System.err.println(String.format("modulus: %d public exponent: %d", modulus.length, publicExponent.length));
+        // System.err.println(String.format("modulus: %d public exponent: %d",
+        // modulus.length, publicExponent.length));
 
         // Base64 URL encode the values
         this.rsaKey = new JWK_RSA();

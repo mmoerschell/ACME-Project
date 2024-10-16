@@ -19,13 +19,8 @@ import ch.ethz.netsec.acme_client.jws.Base64URL;
 
 public class CSRFactory {
 
-    public static String generate(String[] domains)
-            throws OperatorCreationException, IOException, NoSuchAlgorithmException, NoSuchProviderException {
-
-        // Generate key pair
-        KeyPairGenerator keyPairGen = KeyPairGenerator.getInstance("RSA", "BC");
-        keyPairGen.initialize(Settings.CSR_KEY_SIZE);
-        KeyPair keyPair = keyPairGen.generateKeyPair();
+    public static String generate(String[] domains, KeyPair keyPair)
+            throws OperatorCreationException, IOException {
 
         /*
          * Generate X500 name with these fields:
