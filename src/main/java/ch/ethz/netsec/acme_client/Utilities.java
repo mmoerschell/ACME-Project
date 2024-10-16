@@ -33,6 +33,10 @@ public class Utilities {
         return res;
     }
 
+    public static final int POLLING_INTERVAL_MS = 1000;
+
+    public static final String INFO = "\u26C5";
     public static final String CHECKMARK = "\u2705";
+    public static final String POLLING = "\u23F3";
 
 }

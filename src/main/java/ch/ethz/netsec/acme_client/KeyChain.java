@@ -31,7 +31,7 @@ public class KeyChain {
     private final KeyPair joseKeyPair;
     private final KeyPair csrKeyPair;
 
-    private static final int JOSE_KEY_SIZE = 4096;
-    private static final int CSR_KEY_SIZE = 4096;
+    private static final int JOSE_KEY_SIZE = 2048;
+    private static final int CSR_KEY_SIZE = 2048;
 
 }

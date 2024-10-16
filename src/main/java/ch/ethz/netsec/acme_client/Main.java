@@ -31,44 +31,28 @@ class Main {
             // perform some sanity checks first. The `org.apache.commons.cli`
             // pacakge will suffice.
 
-            // Register Bouncy Castle as a provider.
-            Security.addProvider(new BouncyCastleProvider());
-
-            // Set up key chain
-            KeyChain keyChain = new KeyChain();
-
-            // Have a GSON instance ready
-            final Gson gson = new Gson();
-
             /* CL arguments, sanity checks */
-
             CLArgumentsParser clArgumentsParser = new CLArgumentsParser(args);
             if (!clArgumentsParser.tryParse())
                 System.exit(1);
-
-            // Challenge type
             if (clArgumentsParser.isDNSChallenge())
-                System.out.println("Running a DNS challenge.");
+                System.out.println(Utilities.INFO + " Running a DNS challenge.");
             else if (clArgumentsParser.isHTTPChallenge())
-                System.out.println("Running an HTTP01 challenge.");
+                System.out.println(Utilities.INFO + " Running an HTTP01 challenge.");
             else
                 throw new IllegalArgumentException("Challenge type: expected 'dns01' or 'http01'");
-
-            // Directory
-            System.out.println("Directory: " + clArgumentsParser.getDirectory());
-
-            // IPv4 address
-            System.out.println("IPv4 address: " + clArgumentsParser.getIPv4Address());
-
-            // Domains
-            System.out.println("Domains:");
+            System.out.println(Utilities.INFO + " Directory: " + clArgumentsParser.getDirectory());
+            System.out.println(Utilities.INFO + " IPv4 address: " + clArgumentsParser.getIPv4Address());
+            System.out.print(Utilities.INFO + " Domains:");
             for (String domain : clArgumentsParser.getDomains())
-                System.out.println("- " + domain);
+                System.out.print(" " + domain);
+            System.out.println();
+            System.out.println(Utilities.INFO + " Revoke: " + (clArgumentsParser.hasRevoke() ? "yes" : "no"));
 
-            // Revoke
-            System.out.println("Revoke: " + (clArgumentsParser.hasRevoke() ? "yes" : "no"));
-
-            System.out.println("------------------------------------------------------------------------");
+            /* General set up */
+            Security.addProvider(new BouncyCastleProvider());
+            KeyChain keyChain = new KeyChain();
+            final Gson gson = new Gson();
 
             /* Servers */
 
@@ -79,6 +63,8 @@ class Main {
             DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address(), http01Handler.getThumbprint());
             DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
             // Hint: You will need more HTTP servers
+
+            System.out.println("------------------------------------------------------------------------");
 
             http01_server.start();
             dns01_server.start();
@@ -246,8 +232,8 @@ class Main {
                     break;
                 } else {
                     // Wait
-                    System.out.println("polling... status was \"" + status + "\"");
-                    Thread.sleep(1000);
+                    System.out.println(Utilities.POLLING + " polling... status was \"" + status + "\"");
+                    Thread.sleep(Utilities.POLLING_INTERVAL_MS);
                 }
             }
 
@@ -291,8 +277,8 @@ class Main {
                     break;
                 } else {
                     // Wait
-                    System.out.println("polling... status was \"" + status + "\"");
-                    Thread.sleep(1000);
+                    System.out.println(Utilities.POLLING + " polling... status was \"" + status + "\"");
+                    Thread.sleep(Utilities.POLLING_INTERVAL_MS);
                 }
             }
 
@@ -309,7 +295,6 @@ class Main {
                 throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
             System.out.println(Utilities.CHECKMARK + " downloaded certificate");
             final String certificate = response.body();
-            System.out.println(certificate);
 
             // TODO: revoke
 
