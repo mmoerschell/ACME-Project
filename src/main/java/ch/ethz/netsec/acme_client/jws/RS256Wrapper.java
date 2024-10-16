@@ -3,6 +3,7 @@ package ch.ethz.netsec.acme_client.jws;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
+import ch.ethz.netsec.acme_client.Settings;
 import ch.ethz.netsec.acme_client.Utilities;
 
 import java.util.Optional;
@@ -16,11 +17,11 @@ public class RS256Wrapper {
 
         // Build new key pair
         KeyPairGenerator keyPairGen = KeyPairGenerator.getInstance("RSA", "BC");
-        keyPairGen.initialize(4096);
-        KeyPair pair = keyPairGen.generateKeyPair();
+        keyPairGen.initialize(Settings.JOSE_KEY_SIZE);
+        keyPair = keyPairGen.generateKeyPair();
 
         // Extract public key
-        RSAPublicKey publicKey = (RSAPublicKey) pair.getPublic();
+        RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
 
         // Extract n, e for JWK
         byte[] modulus = publicKey.getModulus().toByteArray();
@@ -35,7 +36,6 @@ public class RS256Wrapper {
         rsaKey.n = Base64URL.encode(modulus);
         rsaKey.e = Base64URL.encode(publicExponent);
         // System.out.println(gson.toJson(rsaKey, JWK_RSA.class));
-        this.privateKey = pair.getPrivate();
     }
 
     public JWK_RSA getJWK() {
@@ -52,7 +52,7 @@ public class RS256Wrapper {
         header.addProperty("nonce", nonce);
         header.addProperty("url", url);
 
-        final String[] jwt = RS256.produce(header.toString(), payload, privateKey).split("\\.");
+        final String[] jwt = RS256.produce(header.toString(), payload, keyPair.getPrivate()).split("\\.");
         JsonObject holyGrail = new JsonObject();
         holyGrail.addProperty("protected", jwt[0]);
         holyGrail.addProperty("payload", jwt[1]);
@@ -64,6 +64,6 @@ public class RS256Wrapper {
     Gson gson;
 
     private JWK_RSA rsaKey;
-    private PrivateKey privateKey;
+    private KeyPair keyPair;
 
 }

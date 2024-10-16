@@ -17,11 +17,10 @@ import java.security.Security;
 import java.util.ArrayList;
 import java.util.Optional;
 import javax.net.ssl.*;
+
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.bouncycastle.util.Characters;
 
 import ch.ethz.netsec.acme_client.HTTP01Handler;
-import ch.ethz.netsec.acme_client.jws.RS256;
 import ch.ethz.netsec.acme_client.jws.RS256Wrapper;
 import ch.ethz.netsec.acme_client.DNS01Handler;
 
@@ -217,15 +216,48 @@ class Main {
             System.out.println(Utilities.CHECKMARK + String.format(" trigger challenges from server (%d)", clArgumentsParser.getDomains().length));
 
             // ACTION: Poll for status   POST-as-GET order               200
-            // TODO: do some actual polling
-            Thread.sleep(20000);
+            // TODO:
+            // "the client SHOULD NOT begin polling until it has
+            // seen the validation request from the server." (page 55)
+            Thread.sleep(10000);
 
             // ACTION: Finalize order    POST order's finalize url       200
-
+            JsonObject finalizeOrderBody = new JsonObject();
+            finalizeOrderBody.addProperty("csr", CSRFactory.generate(clArgumentsParser.getDomains()));
+            request = HttpRequest.newBuilder()
+                    .uri(new URI(finalizeUrl))
+                    .header("Content-Type", "application/jose+json")
+                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, finalizeUrl, finalizeOrderBody.toString())))
+                    .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200)
+                throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
+            nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+            System.out.println(Utilities.CHECKMARK + " finalize order");
 
             // ACTION: Poll for status   POST-as-GET order               200
+            /*request = HttpRequest.newBuilder()
+                    .uri(new URI())
+                    .header("Content-Type", "application/jose+json")
+                    .header("Accept", "application/pem-certificate-chain")
+                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, certificateUrl, ""))) // POST-as-GET
+                    .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200)
+                throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
+
             // ACTION: Download          POST-as-GET order's             200
             //         certificate       certificate url
+            request = HttpRequest.newBuilder()
+                    .uri(new URI(certificateUrl))
+                    .header("Content-Type", "application/jose+json")
+                    .header("Accept", "application/pem-certificate-chain")
+                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, certificateUrl, ""))) // POST-as-GET
+                    .build();
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200)
+                throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
+            System.out.println(response.body());*/
 
             http01_server.stop(0);
             dns01_server.stop();
@@ -238,6 +270,7 @@ class Main {
         } catch (RuntimeException e) {
             // Protocol issues
             System.out.println("Error: " + e.getMessage());
+            e.printStackTrace();
             System.exit(0);
         } catch (Exception e) {
             // Other

@@ -51,7 +51,6 @@ class DNS01Handler implements DNSHandler {
                         Section.ANSWER);
                 }
             } else {
-                // The actual DNS record in the response is defined here
                 // A
                 reply.addRecord(
                         new ARecord(
