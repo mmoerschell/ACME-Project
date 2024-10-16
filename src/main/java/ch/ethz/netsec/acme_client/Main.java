@@ -149,6 +149,7 @@ class Main {
             nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
             JsonObject newOrderResponse = JsonParser.parseString(response.body()).getAsJsonObject();
             final String finalizeUrl = newOrderResponse.get("finalize").getAsString();
+            final String orderUrl = response.headers().firstValue("location").get();
             ArrayList<String> authorizationUrls = new ArrayList<>();
             for (JsonElement e: newOrderResponse.getAsJsonArray("authorizations"))
                 authorizationUrls.add(e.getAsString());
@@ -236,28 +237,52 @@ class Main {
             System.out.println(Utilities.CHECKMARK + " finalize order");
 
             // ACTION: Poll for status   POST-as-GET order               200
-            /*request = HttpRequest.newBuilder()
-                    .uri(new URI())
-                    .header("Content-Type", "application/jose+json")
-                    .header("Accept", "application/pem-certificate-chain")
-                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, certificateUrl, ""))) // POST-as-GET
-                    .build();
-            response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200)
-                throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
+            Optional<String> certificateUrl = Optional.empty();
+            while (true) {
+                request = HttpRequest.newBuilder()
+                        .uri(new URI(orderUrl))
+                        .header("Content-Type", "application/jose+json")
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, orderUrl, ""))) // POST-as-GET
+                        .build();
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200)
+                    throw new RuntimeException("POST-as-get order (poll) " + response.statusCode() + " " + response.body());
+                nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+                // Check status
+                JsonObject pollResponse = JsonParser.parseString(response.body()).getAsJsonObject();
+                final String status = pollResponse.get("status").getAsString();
+                if (status.equals("invalid")) {
+                    // Issues, stop.
+                    System.out.println("invalid order :(");
+                    throw new RuntimeException(response.body());
+                } else if (status.equals("valid")) {
+                    // Get certificate URL
+                    certificateUrl = Optional.of(pollResponse.get("certificate").getAsString());
+                    break;
+                } else {
+                    // Wait
+                    System.out.println("polling...");
+                    Thread.sleep(1000);
+                }
+            }
+            System.out.println(Utilities.CHECKMARK + " status is good");
 
             // ACTION: Download          POST-as-GET order's             200
             //         certificate       certificate url
             request = HttpRequest.newBuilder()
-                    .uri(new URI(certificateUrl))
+                    .uri(new URI(certificateUrl.get()))
                     .header("Content-Type", "application/jose+json")
                     .header("Accept", "application/pem-certificate-chain")
-                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, certificateUrl, ""))) // POST-as-GET
+                    .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, certificateUrl.get(), ""))) // POST-as-GET
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200)
                 throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
-            System.out.println(response.body());*/
+            System.out.println(Utilities.CHECKMARK + String.format(
+                    " downloaded %d certificate%s",
+                    clArgumentsParser.getDomains().length,
+                    clArgumentsParser.getDomains().length > 1 ? "s" : ""));
+            System.out.println(response.body());
 
             http01_server.stop(0);
             dns01_server.stop();
