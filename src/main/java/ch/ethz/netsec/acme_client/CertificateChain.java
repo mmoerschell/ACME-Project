@@ -5,24 +5,38 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateFactory;
 
-import ch.ethz.netsec.acme_client.jws.Base64URL;
+import java.util.Base64;
 
-import java.nio.charset.StandardCharsets;
+import ch.ethz.netsec.acme_client.jws.Base64URL;
 
 public class CertificateChain {
 
     public CertificateChain(String pem) throws Exception {
         // Create certificate object
-        CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8));
-        certificate = certificateFactory.generateCertificate(inputStream);
         this.pem = pem;
+        CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
+        String[] intermediateAndActual = splitAndClean();
+        intermediate = Base64.getDecoder().decode(intermediateAndActual[0]);
+        actual = Base64.getDecoder().decode(intermediateAndActual[1]);
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(actual);
+        certificate = certificateFactory.generateCertificate(inputStream);
+    }
+
+    String[] splitAndClean() {
+        String[] split = pem.split("-----");
+        if (split.length < 7)
+            throw new RuntimeException("Split did not result in enough pieces");
+        String[] ret = new String[] {
+                split[2].replaceAll("\\s", ""),
+                split[6].replaceAll("\\s", ""),
+        };
+        return ret;
     }
 
     public final String pem;
 
     public String getForRevocation() throws CertificateEncodingException {
-        return Base64URL.encode(certificate.getEncoded());
+        return Base64URL.encode(intermediate);
     }
 
     public String getPEM() {
@@ -33,6 +47,8 @@ public class CertificateChain {
         return certificate;
     }
 
+    private final byte[] intermediate;
+    private final byte[] actual;
     private Certificate certificate;
 
 }
