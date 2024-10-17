@@ -299,6 +299,7 @@ class Main {
             // TODO: revoke
 
             // TODO: serve certificates
+            new CertificateServer(certificate, keyChain.getCsrKeyPair().getPrivate());
 
             // TODO: stop server
 
