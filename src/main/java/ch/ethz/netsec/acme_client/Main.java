@@ -22,6 +22,7 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 import ch.ethz.netsec.acme_client.HTTP01Handler;
 import ch.ethz.netsec.acme_client.jws.RS256Wrapper;
+import fi.iki.elonen.NanoHTTPD;
 import ch.ethz.netsec.acme_client.DNS01Handler;
 
 class Main {
@@ -299,12 +300,15 @@ class Main {
             // TODO: revoke
 
             // TODO: serve certificates
-            new CertificateServer(certificate, keyChain.getCsrKeyPair().getPrivate());
+            CertificateServer certificateServer = new CertificateServer(certificate, keyChain.getCsrKeyPair().getPrivate());
+            certificateServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
 
             // TODO: stop server
+            ShutdownServer shutdownServer = new ShutdownServer(http01_server, dns01_server, certificateServer);
+            shutdownServer.start();
 
-            http01_server.stop(0);
-            dns01_server.stop();
+
+            System.out.println(Utilities.CHECKMARK + " done.");
 
         } catch (SSLHandshakeException e) {
             // SSL problems
