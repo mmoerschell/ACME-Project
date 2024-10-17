@@ -3,8 +3,6 @@ package ch.ethz.netsec.acme_client;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocketFactory;
 
-import java.io.ByteArrayInputStream;
-
 import fi.iki.elonen.NanoHTTPD;
 
 import javax.net.ssl.KeyManagerFactory;
@@ -12,26 +10,21 @@ import javax.net.ssl.TrustManagerFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
-import java.security.cert.CertificateFactory;
 
 public class CertificateServer extends NanoHTTPD {
 
-    private final String certificateChain;
+    private final CertificateChain certificateChain;
 
-    public CertificateServer(String certificateChain, PrivateKey privateKey) throws Exception {
+    public CertificateServer(CertificateChain certificateChain, PrivateKey privateKey) throws Exception {
         super(5001); // As per project description
         this.certificateChain = certificateChain;
 
-        makeSecure(createSSLSocketFactory(certificateChain, privateKey), null);
+        makeSecure(createSSLSocketFactory(certificateChain.getCertificate(), privateKey), null);
         System.out.println("[Certificate Server] Fully configured.");
     }
 
-    private SSLServerSocketFactory createSSLSocketFactory(String certificateChain, PrivateKey privateKey)
+    private SSLServerSocketFactory createSSLSocketFactory(Certificate certificate, PrivateKey privateKey)
             throws Exception {
-        // Create certificate object
-        CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(certificateChain.getBytes());
-        Certificate certificate = certificateFactory.generateCertificate(inputStream);
 
         // Create a KeyStore
         KeyStore keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
@@ -54,7 +47,7 @@ public class CertificateServer extends NanoHTTPD {
     @Override
     public Response serve(IHTTPSession session) {
         System.out.println("[Certificate Server] Just saw a request");
-        Response response = newFixedLengthResponse(certificateChain);
+        Response response = newFixedLengthResponse(certificateChain.getPEM());
         response.setMimeType("application/pem-certificate-chain");
         return response;
     }

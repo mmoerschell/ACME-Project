@@ -86,7 +86,7 @@ class Main {
                     .build();
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200)
-            throw new RuntimeException("GET directory, got response code " + response.statusCode());
+                throw new RuntimeException("GET directory, got response code " + response.statusCode());
             final ACME_Directory directory = gson.fromJson(response.body(), ACME_Directory.class);
             System.out.println(Utilities.CHECKMARK + " directory");
 
@@ -294,19 +294,33 @@ class Main {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200)
                 throw new RuntimeException("POST finalize url " + response.statusCode() + " " + response.body());
+            nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
             System.out.println(Utilities.CHECKMARK + " downloaded certificate");
-            final String certificate = response.body();
+            final CertificateChain certificateChain = new CertificateChain(response.body());
 
             // TODO: revoke
+            if (clArgumentsParser.hasRevoke()) {
+                JsonObject revocationBody = new JsonObject();
+                revocationBody.addProperty("certificate", certificateChain.getForRevocation());
+                request = HttpRequest.newBuilder()
+                        .uri(new URI(directory.revokeCert))
+                        .header("Content-Type", "application/jose+json")
+                        .POST(HttpRequest.BodyPublishers.ofString(rs256Wrapper.produce(Optional.of(kid), nonce, directory.revokeCert, revocationBody.toString())))
+                        .build();
+                response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200)
+                    throw new RuntimeException("POST revoke url " + response.statusCode() + " " + response.body());
+                nonce = response.headers().firstValue("replay-nonce").get(); // update nonce
+                System.out.println(Utilities.CHECKMARK + " certificate revoked");
+            }
 
             // TODO: serve certificates
-            CertificateServer certificateServer = new CertificateServer(certificate, keyChain.getCsrKeyPair().getPrivate());
+            CertificateServer certificateServer = new CertificateServer(certificateChain, keyChain.getCsrKeyPair().getPrivate());
             certificateServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
 
             // TODO: stop server
             ShutdownServer shutdownServer = new ShutdownServer(http01_server, dns01_server, certificateServer);
             shutdownServer.start();
-
 
             System.out.println(Utilities.CHECKMARK + " done.");
 
