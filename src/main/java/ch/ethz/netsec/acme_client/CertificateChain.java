@@ -1,6 +1,7 @@
 package ch.ethz.netsec.acme_client;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateFactory;
@@ -18,7 +19,7 @@ public class CertificateChain {
         String[] intermediateAndActual = splitAndClean();
         intermediate = Base64.getDecoder().decode(intermediateAndActual[0]);
         actual = Base64.getDecoder().decode(intermediateAndActual[1]);
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(actual);
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8));
         certificate = certificateFactory.generateCertificate(inputStream);
     }
 

@@ -13,13 +13,18 @@ import java.security.cert.Certificate;
 
 public class CertificateServer extends NanoHTTPD {
 
-    private final CertificateChain certificateChain;
+    private CertificateChain certificateChain;
+    private PrivateKey privateKey;
 
-    public CertificateServer(CertificateChain certificateChain, PrivateKey privateKey) throws Exception {
+    public CertificateServer(PrivateKey privateKey) throws Exception {
         super(5001); // As per project description
-        this.certificateChain = certificateChain;
+        this.privateKey = privateKey;
+    }
 
+    public synchronized void setCertificateChainAndStart(CertificateChain certificateChain) throws Exception {
+        this.certificateChain = certificateChain;
         makeSecure(createSSLSocketFactory(certificateChain.getCertificate(), privateKey), null);
+        start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
         System.out.println("[Certificate Server] Fully configured.");
     }
 
@@ -45,10 +50,12 @@ public class CertificateServer extends NanoHTTPD {
     }
 
     @Override
-    public Response serve(IHTTPSession session) {
+    public synchronized Response serve(IHTTPSession session) {
         System.out.println("[Certificate Server] Just saw a request");
-        Response response = newFixedLengthResponse(certificateChain.getPEM());
-        response.setMimeType("application/pem-certificate-chain");
+        Response response = newFixedLengthResponse(
+                certificateChain != null ? certificateChain.getPEM() : "");
+        response.setMimeType(
+                certificateChain != null ? "application/pem-certificate-chain" : "text/plain");
         return response;
     }
 

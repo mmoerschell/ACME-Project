@@ -63,11 +63,17 @@ class Main {
             http01_server.createContext("/.well-known/acme-challenge/", http01Handler);
             DNS01Handler dns01Handler = new DNS01Handler(clArgumentsParser.getIPv4Address(), http01Handler.getThumbprint());
             DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
+
             // Hint: You will need more HTTP servers
+            CertificateServer certificateServer = new CertificateServer(keyChain.getCsrKeyPair().getPrivate());
+            HttpServer shutdownHttpServer = HttpServer.create(new InetSocketAddress("0.0.0.0", 5003), 0);
+            ShutdownHandler shutdownHandler = new ShutdownHandler(http01_server, dns01_server, certificateServer, shutdownHttpServer);
+            shutdownHttpServer.createContext("/shutdown", shutdownHandler);
 
             System.out.println("------------------------------------------------------------------------");
 
             http01_server.start();
+            shutdownHttpServer.start();
             dns01_server.start();
 
             // Your code should go here
@@ -298,6 +304,9 @@ class Main {
             System.out.println(Utilities.CHECKMARK + " downloaded certificate");
             final CertificateChain certificateChain = new CertificateChain(response.body());
 
+            // TODO: serve certificates
+            certificateServer.setCertificateChainAndStart(certificateChain);
+
             // TODO: revoke
             if (clArgumentsParser.hasRevoke()) {
                 JsonObject revocationBody = new JsonObject();
@@ -314,15 +323,7 @@ class Main {
                 System.out.println(Utilities.CHECKMARK + " certificate revoked");
             }
 
-            // TODO: serve certificates
-            CertificateServer certificateServer = new CertificateServer(certificateChain, keyChain.getCsrKeyPair().getPrivate());
-            certificateServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
-
-            // TODO: stop server
-            ShutdownServer shutdownServer = new ShutdownServer(http01_server, dns01_server, certificateServer);
-            shutdownServer.start();
-
-            System.out.println(Utilities.CHECKMARK + " done.");
+            Thread.sleep(123456789123456789L);
 
         } catch (SSLHandshakeException e) {
             // SSL problems
