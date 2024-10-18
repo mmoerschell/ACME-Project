@@ -53,7 +53,7 @@ public class CertificateServer extends NanoHTTPD {
     public synchronized Response serve(IHTTPSession session) {
         System.out.println("[Certificate Server] Just saw a request");
         Response response = newFixedLengthResponse(
-                certificateChain != null ? certificateChain.getPEM() : "");
+                certificateChain != null ? certificateChain.getDoublePEM() : "");
         response.setMimeType(
                 certificateChain != null ? "application/pem-certificate-chain" : "text/plain");
         return response;
