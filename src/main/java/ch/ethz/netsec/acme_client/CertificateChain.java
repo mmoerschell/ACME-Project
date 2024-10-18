@@ -3,9 +3,11 @@ package ch.ethz.netsec.acme_client;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateFactory;
 
+import java.util.ArrayList;
 import java.util.Base64;
 
 import ch.ethz.netsec.acme_client.jws.Base64URL;
@@ -13,14 +15,30 @@ import ch.ethz.netsec.acme_client.jws.Base64URL;
 public class CertificateChain {
 
     public CertificateChain(String pem) throws Exception {
-        // Create certificate object
         this.pem = pem;
-        CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
+        // Try splitting
         String[] intermediateAndActual = splitAndClean();
         intermediate = Base64.getDecoder().decode(intermediateAndActual[0]);
         actual = Base64.getDecoder().decode(intermediateAndActual[1]);
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8));
-        certificate = certificateFactory.generateCertificate(inputStream);
+
+        // Create certificate objects
+        CertificateFactory certificateFactory = CertificateFactory.getInstance("X.509");
+        certificates = new ArrayList<>();
+        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8))) {
+            while (inputStream.available() > 0) {
+                X509Certificate certificate = (X509Certificate) certificateFactory.generateCertificate(inputStream);
+                certificates.add(certificate);
+                System.out.println(String.format("[Certificate Chain] subject: %s",
+                        certificate.getSubjectX500Principal().toString()));
+                System.out.println(String.format("[Certificate Chain] issuer: %s",
+                        certificate.getIssuerX500Principal().toString()));
+            }
+        }
+        ;
+        if (certificates.size() != 2)
+            throw new RuntimeException(String.format(
+                    "[Certificate Chain] should have an intermediate and an actual certificate, but found %d.",
+                    certificates.size()));
     }
 
     String[] splitAndClean() {
@@ -44,12 +62,16 @@ public class CertificateChain {
         return pem;
     }
 
-    public Certificate getCertificate() {
-        return certificate;
+    public Certificate getIntermediateCertificate() {
+        return certificates.get(0);
+    }
+
+    public Certificate getActualCertificate() {
+        return certificates.get(1);
     }
 
     private final byte[] intermediate;
     private final byte[] actual;
-    private Certificate certificate;
+    private ArrayList<Certificate> certificates;
 
 }

@@ -23,7 +23,7 @@ public class CertificateServer extends NanoHTTPD {
 
     public synchronized void setCertificateChainAndStart(CertificateChain certificateChain) throws Exception {
         this.certificateChain = certificateChain;
-        makeSecure(createSSLSocketFactory(certificateChain.getCertificate(), privateKey), null);
+        makeSecure(createSSLSocketFactory(certificateChain.getIntermediateCertificate(), privateKey), null);
         start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
         System.out.println("[Certificate Server] Fully configured.");
     }
