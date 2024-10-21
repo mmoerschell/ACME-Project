@@ -23,18 +23,18 @@ public class CertificateServer extends NanoHTTPD {
 
     public synchronized void setCertificateChainAndStart(CertificateChain certificateChain) throws Exception {
         this.certificateChain = certificateChain;
-        makeSecure(createSSLSocketFactory(certificateChain.getIntermediateCertificate(), privateKey), null);
+        makeSecure(createSSLSocketFactory(privateKey), null);
         start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
         System.out.println("[Certificate Server] Fully configured.");
     }
 
-    private SSLServerSocketFactory createSSLSocketFactory(Certificate certificate, PrivateKey privateKey)
+    private SSLServerSocketFactory createSSLSocketFactory(PrivateKey privateKey)
             throws Exception {
 
         // Create a KeyStore
         KeyStore keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
         keyStore.load(null, null); // Empty keystore
-        keyStore.setKeyEntry("alias", privateKey, null, new Certificate[] { certificate });
+        keyStore.setKeyEntry("alias", privateKey, null, new Certificate[] { certificateChain.getIntermediateCertificate(), certificateChain.getActualCertificate() });
 
         // Set up KeyManagerFactory and TrustManagerFactory
         KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
