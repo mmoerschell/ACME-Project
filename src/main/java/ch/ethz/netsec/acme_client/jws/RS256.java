@@ -77,7 +77,6 @@ public class RS256 {
 
     }
 
-    // TODO: verify signature, return payload
     public static String decode(String jws, PublicKey publicKey) {
         final String[] components = jws.split("\\.");
         if (components.length != 3)

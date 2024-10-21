@@ -16,7 +16,7 @@ public class CLArgumentsParser {
 
     public boolean tryParse() {
         /**
-         * POSITIONAL ARGUMENTS
+         * POSITIONAL ARGUMENTS, as per project description
          *
          * Challenge type
          * (required, {dns01 | http01}) indicates which ACME challenge type the client
@@ -90,7 +90,7 @@ public class CLArgumentsParser {
         return true;
     }
 
-    // All the above methods assume parsing succeeded!
+    // All the methods below assume parsing succeeded!
 
     public boolean isDNSChallenge() {
         return cl.getArgs()[0].equals("dns01");

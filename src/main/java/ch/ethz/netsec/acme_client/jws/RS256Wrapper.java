@@ -48,7 +48,7 @@ public class RS256Wrapper {
         header.addProperty("nonce", nonce);
         header.addProperty("url", url);
 
-        final String[] jwt = RS256.produce(header.toString(), payload, keyPair.getPrivate()).split("\\.");
+        final String[] jwt = RS256.produce(header.toString(), payload, keyPair.getPrivate()).split("\\."); // not very efficient but flemme
         JsonObject holyGrail = new JsonObject();
         holyGrail.addProperty("protected", jwt[0]);
         holyGrail.addProperty("payload", jwt[1]);

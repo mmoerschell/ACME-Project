@@ -60,7 +60,7 @@ class Main {
             DNSServer dns01_server = new DNSServer(new InetSocketAddress("0.0.0.0", 10053), dns01Handler);
 
             // Hint: You will need more HTTP servers
-            CertificateServer certificateServer = new CertificateServer(keyChain.getCsrKeyPair().getPrivate());
+            CertificateServer certificateServer = new CertificateServer(keyChain.getCertificateKeyPair().getPrivate());
             HttpServer shutdownHttpServer = HttpServer.create(new InetSocketAddress("0.0.0.0", 5003), 0);
             ShutdownHandler shutdownHandler = new ShutdownHandler(http01_server, dns01_server, certificateServer, shutdownHttpServer);
             shutdownHttpServer.createContext("/shutdown", shutdownHandler);
@@ -241,7 +241,7 @@ class Main {
 
             // ACTION: Finalize order    POST order's finalize url       200
             JsonObject finalizeOrderBody = new JsonObject();
-            finalizeOrderBody.addProperty("csr", CSRFactory.generate(clArgumentsParser.getDomains(), keyChain.getCsrKeyPair()));
+            finalizeOrderBody.addProperty("csr", CSRFactory.generate(clArgumentsParser.getDomains(), keyChain.getCertificateKeyPair()));
             request = HttpRequest.newBuilder()
                     .uri(new URI(finalizeUrl))
                     .header("Content-Type", "application/jose+json")

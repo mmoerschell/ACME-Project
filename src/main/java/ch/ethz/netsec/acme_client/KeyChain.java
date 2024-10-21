@@ -10,16 +10,16 @@ public class KeyChain {
     public KeyChain() throws NoSuchAlgorithmException, NoSuchProviderException {
         System.out.println("[Key chain] Generating JOSE key of size " + JOSE_KEY_SIZE + "...");
         joseKeyPair = generateKeyPair(JOSE_KEY_SIZE);
-        System.out.println("[Key chain] Generating CSR key of size " + CSR_KEY_SIZE + "...");
-        csrKeyPair = generateKeyPair(CSR_KEY_SIZE);
+        System.out.println("[Key chain] Generating CERTIFICATE key of size " + CERTIFICATE_KEY_SIZE + "...");
+        certificateKeyPair = generateKeyPair(CERTIFICATE_KEY_SIZE);
     }
 
     public KeyPair getJoseKeyPair() {
         return joseKeyPair;
     }
 
-    public KeyPair getCsrKeyPair() {
-        return csrKeyPair;
+    public KeyPair getCertificateKeyPair() {
+        return certificateKeyPair;
     }
 
     private static KeyPair generateKeyPair(int size) throws NoSuchAlgorithmException, NoSuchProviderException {
@@ -29,9 +29,9 @@ public class KeyChain {
     }
 
     private final KeyPair joseKeyPair;
-    private final KeyPair csrKeyPair;
+    private final KeyPair certificateKeyPair;
 
     private static final int JOSE_KEY_SIZE = 2048;
-    private static final int CSR_KEY_SIZE = 2048;
+    private static final int CERTIFICATE_KEY_SIZE = 2048;
 
 }
