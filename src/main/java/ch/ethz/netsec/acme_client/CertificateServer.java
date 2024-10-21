@@ -34,7 +34,7 @@ public class CertificateServer extends NanoHTTPD {
         // Create a KeyStore
         KeyStore keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
         keyStore.load(null, null); // Empty keystore
-        keyStore.setKeyEntry("alias", privateKey, null, new Certificate[] { certificateChain.getIntermediateCertificate(), certificateChain.getActualCertificate() });
+        keyStore.setKeyEntry("alias", privateKey, null, new Certificate[] { certificateChain.getServerCertificate(), certificateChain.getIntermediateCertificate() });
 
         // Set up KeyManagerFactory and TrustManagerFactory
         KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());

@@ -35,20 +35,20 @@ public class CertificateChain {
         }
         if (certificates.size() != 2)
             throw new RuntimeException(String.format(
-                    "[Certificate Chain] should have an intermediate and an actual certificate, but found %d.",
+                    "[Certificate Chain] should have a server and an intermediate certificate, but found %d.",
                     certificates.size()));
         if (certificates.get(0).getIssuerX500Principal().toString().toLowerCase().contains("intermediate")) {
-            System.out.println("[Certificate Chain] first certificate is intermediate, second is actual");
-            intermediate = firstBunchOfBytes;
-            intermediateCertificate = certificates.get(0);
-            actual = secondBunchOfBytes;
-            actualCertificate = certificates.get(1);
-        } else if (certificates.get(1).getIssuerX500Principal().toString().toLowerCase().contains("intermediate")) {
-            System.out.println("[Certificate Chain] first certificate is actual, second is intermediate");
+            System.out.println("[Certificate Chain] first certificate is server, second is intermediate");
+            server = firstBunchOfBytes;
+            serverCertificate = certificates.get(0);
             intermediate = secondBunchOfBytes;
             intermediateCertificate = certificates.get(1);
-            actual = firstBunchOfBytes;
-            actualCertificate = certificates.get(0);
+        } else if (certificates.get(1).getIssuerX500Principal().toString().toLowerCase().contains("intermediate")) {
+            System.out.println("[Certificate Chain] first certificate is intermediate, second is server");
+            server = secondBunchOfBytes;
+            serverCertificate = certificates.get(1);
+            intermediate = firstBunchOfBytes;
+            intermediateCertificate = certificates.get(0);
         } else {
             throw new RuntimeException("[Certificate Chain] Messed up certificates");
         }
@@ -68,25 +68,25 @@ public class CertificateChain {
     public final String doublePem;
 
     public String getForRevocation() throws CertificateEncodingException {
-        return Base64URL.encode(intermediate);
+        return Base64URL.encode(server);
     }
 
     public String getDoublePEM() {
         return doublePem;
     }
 
+    public X509Certificate getServerCertificate() {
+        return serverCertificate;
+    }
+
     public X509Certificate getIntermediateCertificate() {
         return intermediateCertificate;
     }
 
-    public X509Certificate getActualCertificate() {
-        return actualCertificate;
-    }
-
+    private final byte[] server;
     private final byte[] intermediate;
-    private final byte[] actual;
+    private final X509Certificate serverCertificate;
     private final X509Certificate intermediateCertificate;
-    private final X509Certificate actualCertificate;
     private ArrayList<X509Certificate> certificates;
 
 }
