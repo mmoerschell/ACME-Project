@@ -299,10 +299,10 @@ class Main {
             System.out.println(Utilities.CHECKMARK + " downloaded certificate");
             final CertificateChain certificateChain = new CertificateChain(response.body());
 
-            // TODO: serve certificates
+            // Serve certificates
             certificateServer.setCertificateChainAndStart(certificateChain);
 
-            // TODO: revoke
+            // Optionally revoke certificates
             if (clArgumentsParser.hasRevoke()) {
                 JsonObject revocationBody = new JsonObject();
                 revocationBody.addProperty("certificate", certificateChain.getForRevocation());

@@ -10,7 +10,6 @@ import com.google.gson.Gson;
 public class RS256 {
 
     public static String produceBasic(String payload, PrivateKey privateKey) {
-        // TODO: determine header based on request to comply with RFC8555
         JOSEHeader joseHeader = new JOSEHeader();
         joseHeader.alg = "RS256";
         Gson gson = new Gson();
