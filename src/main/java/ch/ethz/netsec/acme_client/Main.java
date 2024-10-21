@@ -173,10 +173,12 @@ class Main {
                         authorizationChallengeUrls.add(o.get("url").getAsString());
                         challengeTokens.add(o.get("token").getAsString());
                         flag = true;
+                        break;
                     } else if (clArgumentsParser.isHTTPChallenge() && o.get("type").getAsString().equals("http-01")) {
                         authorizationChallengeUrls.add(o.get("url").getAsString());
                         challengeTokens.add(o.get("token").getAsString());
                         flag = true;
+                        break;
                     }
                 }
                 if (!flag)
