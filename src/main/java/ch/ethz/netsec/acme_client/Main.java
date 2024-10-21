@@ -1,7 +1,5 @@
 package ch.ethz.netsec.acme_client;
 
-import ch.ethz.netsec.acme_client.DNSServer;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -20,10 +18,7 @@ import javax.net.ssl.*;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
-import ch.ethz.netsec.acme_client.HTTP01Handler;
 import ch.ethz.netsec.acme_client.jws.RS256Wrapper;
-import fi.iki.elonen.NanoHTTPD;
-import ch.ethz.netsec.acme_client.DNS01Handler;
 
 class Main {
     public static void main(String[] args) {

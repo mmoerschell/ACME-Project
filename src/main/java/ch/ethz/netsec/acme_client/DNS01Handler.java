@@ -1,6 +1,5 @@
 package ch.ethz.netsec.acme_client;
 
-import ch.ethz.netsec.acme_client.DNSHandler;
 import ch.ethz.netsec.acme_client.jws.Base64URL;
 import ch.ethz.netsec.acme_client.jws.Thumbprint;
 

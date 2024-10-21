@@ -1,6 +1,5 @@
 package ch.ethz.netsec.acme_client;
 
-import ch.ethz.netsec.acme_client.DNSHandler;
 import java.net.SocketAddress;
 import java.net.DatagramSocket;
 import java.net.DatagramPacket;

@@ -41,13 +41,13 @@ public class CertificateChain {
             System.out.println("[Certificate Chain] first certificate is server, second is intermediate");
             server = firstBunchOfBytes;
             serverCertificate = certificates.get(0);
-            intermediate = secondBunchOfBytes;
+            // intermediate = secondBunchOfBytes;
             intermediateCertificate = certificates.get(1);
         } else if (certificates.get(1).getIssuerX500Principal().toString().toLowerCase().contains("intermediate")) {
             System.out.println("[Certificate Chain] first certificate is intermediate, second is server");
             server = secondBunchOfBytes;
             serverCertificate = certificates.get(1);
-            intermediate = firstBunchOfBytes;
+            // intermediate = firstBunchOfBytes;
             intermediateCertificate = certificates.get(0);
         } else {
             throw new RuntimeException("[Certificate Chain] Messed up certificates");
@@ -84,7 +84,7 @@ public class CertificateChain {
     }
 
     private final byte[] server;
-    private final byte[] intermediate;
+    // private final byte[] intermediate;
     private final X509Certificate serverCertificate;
     private final X509Certificate intermediateCertificate;
     private ArrayList<X509Certificate> certificates;
